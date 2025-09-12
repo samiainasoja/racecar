@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leader Board - Beachside Racetrack</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .fullscreen-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 1000;
+        }
+        .fullscreen-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .race-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+        .timer {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #f39c12;
+        }
+        .race-mode {
+            font-size: 1.5em;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+            display: inline-block;
+        }
+        .race-mode.safe {
+            background: #27ae60;
+        }
+        .race-mode.hazard {
+            background: #f39c12;
+        }
+        .race-mode.danger {
+            background: #e74c3c;
+        }
+        .race-mode.finish {
+            background: #34495e;
+        }
+        .leaderboard {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+        }
+        .leaderboard-header {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            text-align: center;
+            font-size: 2em;
+            font-weight: bold;
+        }
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: background 0.3s ease;
+        }
+        .leaderboard-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .leaderboard-item:last-child {
+            border-bottom: none;
+        }
+        .position {
+            font-size: 2em;
+            font-weight: bold;
+            width: 60px;
+            text-align: center;
+        }
+        .position.first {
+            color: #f1c40f;
+        }
+        .position.second {
+            color: #95a5a6;
+        }
+        .position.third {
+            color: #e67e22;
+        }
+        .driver-info {
+            flex: 1;
+            margin-left: 20px;
+        }
+        .driver-name {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .car-number {
+            font-size: 1.2em;
+            opacity: 0.8;
+        }
+        .lap-info {
+            text-align: right;
+        }
+        .fastest-lap {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #f39c12;
+        }
+        .current-lap {
+            font-size: 1.2em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+        .no-race {
+            text-align: center;
+            padding: 60px;
+            font-size: 1.5em;
+            opacity: 0.7;
+        }
+        .podium {
+            display: flex;
+            justify-content: center;
+            align-items: end;
+            margin: 30px 0;
+            gap: 20px;
+        }
+        .podium-item {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            min-width: 150px;
+        }
+        .podium-item.first {
+            background: linear-gradient(135deg, #f1c40f, #f39c12);
+            height: 120px;
+        }
+        .podium-item.second {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            height: 100px;
+        }
+        .podium-item.third {
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            height: 80px;
+        }
+        .podium-position {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .podium-driver {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .podium-time {
+            font-size: 1em;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <button class="fullscreen-btn" onclick="toggleFullscreen()">Fullscreen</button>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🏁 Beachside Racetrack</h1>
+            <h2>Leader Board</h2>
+        </div>
+
+        <div class="race-info" id="raceInfo">
+            <div id="raceStatus">No active race</div>
+            <div class="timer" id="raceTimer">--:--</div>
+            <div class="race-mode" id="raceMode">Danger</div>
+        </div>
+
+        <div class="leaderboard" id="leaderboard">
+            <div class="leaderboard-header">🏆 Current Race Results</div>
+            <div id="leaderboardContent">
+                <div class="no-race">No active race</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentState = null;
+
+        socket.on('stateUpdate', (data) => {
+            currentState = data;
+            updateInterface(data);
+        });
+
+        function updateInterface(data) {
+            updateRaceInfo(data);
+            updateLeaderboard(data);
+        }
+
+        function updateRaceInfo(data) {
+            const raceStatus = document.getElementById('raceStatus');
+            const raceTimer = document.getElementById('raceTimer');
+            const raceMode = document.getElementById('raceMode');
+            
+            if (data.isRaceActive && data.currentSession) {
+                raceStatus.innerHTML = `
+                    <strong>Active Race:</strong> Session ${data.currentSession.id.substring(0, 8)}<br>
+                    <strong>Drivers:</strong> ${data.currentSession.drivers.length}
+                `;
+                
+                if (data.raceEndTime) {
+                    const remaining = Math.max(0, data.raceEndTime - Date.now());
+                    const minutes = Math.floor(remaining / 60000);
+                    const seconds = Math.floor((remaining % 60000) / 1000);
+                    raceTimer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }
+                
+                raceMode.textContent = data.raceMode;
+                raceMode.className = `race-mode ${data.raceMode.toLowerCase()}`;
+            } else {
+                raceStatus.textContent = 'No active race';
+                raceTimer.textContent = '--:--';
+                raceMode.textContent = 'Danger';
+                raceMode.className = 'race-mode danger';
+            }
+        }
+
+        function updateLeaderboard(data) {
+            const content = document.getElementById('leaderboardContent');
+            
+            if (data.isRaceActive && data.currentSession) {
+                const drivers = data.currentSession.drivers;
+                const sortedDrivers = drivers.sort((a, b) => {
+                    const timeA = data.lapTimes[a.carNumber] || Infinity;
+                    const timeB = data.lapTimes[b.carNumber] || Infinity;
+                    return timeA - timeB;
+                });
+                
+                if (sortedDrivers.length > 0) {
+                    content.innerHTML = sortedDrivers.map((driver, index) => {
+                        const lapTime = data.lapTimes[driver.carNumber];
+                        const currentLap = data.currentLaps[driver.carNumber] || 0;
+                        const position = index + 1;
+                        
+                        return `
+                            <div class="leaderboard-item">
+                                <div class="position ${position <= 3 ? ['first', 'second', 'third'][position - 1] : ''}">
+                                    ${position}
+                                </div>
+                                <div class="driver-info">
+                                    <div class="driver-name">${driver.name}</div>
+                                    <div class="car-number">Car #${driver.carNumber}</div>
+                                </div>
+                                <div class="lap-info">
+                                    <div class="fastest-lap">
+                                        ${lapTime ? formatLapTime(lapTime) : 'No time'}
+                                    </div>
+                                    <div class="current-lap">Lap ${currentLap}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    content.innerHTML = '<div class="no-race">No drivers in current race</div>';
+                }
+            } else {
+                content.innerHTML = '<div class="no-race">No active race</div>';
+            }
+        }
+
+        function formatLapTime(milliseconds) {
+            const seconds = Math.floor(milliseconds / 1000);
+            const ms = Math.floor((milliseconds % 1000) / 10);
+            return `${seconds}.${ms.toString().padStart(2, '0')}s`;
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Update timer every second
+        setInterval(() => {
+            if (currentState && currentState.isRaceActive && currentState.raceEndTime) {
+                const remaining = Math.max(0, currentState.raceEndTime - Date.now());
+                const minutes = Math.floor(remaining / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                document.getElementById('raceTimer').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

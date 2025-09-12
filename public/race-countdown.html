@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Race Countdown - Beachside Racetrack</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #8e44ad 0%, #9b59b6 100%);
+            min-height: 100vh;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .fullscreen-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 1000;
+        }
+        .fullscreen-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .countdown-container {
+            text-align: center;
+            padding: 40px;
+        }
+        .race-title {
+            font-size: 4em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .timer {
+            font-size: 8em;
+            font-weight: bold;
+            margin: 40px 0;
+            color: #f39c12;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            font-family: 'Courier New', monospace;
+        }
+        .race-mode {
+            font-size: 3em;
+            margin: 30px 0;
+            padding: 20px;
+            border-radius: 15px;
+            display: inline-block;
+            font-weight: bold;
+        }
+        .race-mode.safe {
+            background: #27ae60;
+            animation: pulse 2s infinite;
+        }
+        .race-mode.hazard {
+            background: #f39c12;
+            animation: pulse 1s infinite;
+        }
+        .race-mode.danger {
+            background: #e74c3c;
+            animation: pulse 0.5s infinite;
+        }
+        .race-mode.finish {
+            background: #34495e;
+        }
+        .race-info {
+            font-size: 2em;
+            margin: 20px 0;
+            opacity: 0.9;
+        }
+        .no-race {
+            font-size: 3em;
+            opacity: 0.7;
+            text-align: center;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .finished {
+            color: #e74c3c;
+            animation: flash 1s infinite;
+        }
+        @keyframes flash {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+    <button class="fullscreen-btn" onclick="toggleFullscreen()">Fullscreen</button>
+    
+    <div class="countdown-container">
+        <div class="race-title">🏁 Beachside Racetrack</div>
+        
+        <div id="raceContent">
+            <div class="no-race">No Active Race</div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentState = null;
+
+        socket.on('stateUpdate', (data) => {
+            currentState = data;
+            updateInterface(data);
+        });
+
+        function updateInterface(data) {
+            const raceContent = document.getElementById('raceContent');
+            
+            if (data.isRaceActive && data.currentSession) {
+                const remaining = data.raceEndTime ? Math.max(0, data.raceEndTime - Date.now()) : 0;
+                const minutes = Math.floor(remaining / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                
+                raceContent.innerHTML = `
+                    <div class="race-info">
+                        Session ${data.currentSession.id.substring(0, 8)} • ${data.currentSession.drivers.length} Drivers
+                    </div>
+                    <div class="timer ${remaining === 0 ? 'finished' : ''}">
+                        ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}
+                    </div>
+                    <div class="race-mode ${data.raceMode.toLowerCase()}">
+                        ${getModeText(data.raceMode)}
+                    </div>
+                `;
+            } else {
+                raceContent.innerHTML = '<div class="no-race">No Active Race</div>';
+            }
+        }
+
+        function getModeText(mode) {
+            switch(mode) {
+                case 'Safe': return '🟢 SAFE - RACE ON';
+                case 'Hazard': return '🟡 HAZARD - SLOW DOWN';
+                case 'Danger': return '🔴 DANGER - STOP';
+                case 'Finish': return '🏁 FINISH - RETURN TO PIT';
+                default: return '🔴 DANGER - STOP';
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Update timer every second
+        setInterval(() => {
+            if (currentState && currentState.isRaceActive && currentState.raceEndTime) {
+                const remaining = Math.max(0, currentState.raceEndTime - Date.now());
+                const minutes = Math.floor(remaining / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                
+                const timerElement = document.querySelector('.timer');
+                if (timerElement) {
+                    timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    timerElement.className = `timer ${remaining === 0 ? 'finished' : ''}`;
+                }
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

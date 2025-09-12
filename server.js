@@ -1,0 +1,284 @@
+const express = require('express');
+const http = require('http');
+const socketIo = require('socket.io');
+const path = require('path');
+const fs = require('fs');
+const { v4: uuidv4 } = require('uuid');
+
+const app = express();
+const server = http.createServer(app);
+const io = socketIo(server);
+
+// Environment variables for access keys
+const RECEPTIONIST_KEY = process.env.RECEPTIONIST_KEY;
+const OBSERVER_KEY = process.env.OBSERVER_KEY;
+const SAFETY_KEY = process.env.SAFETY_KEY;
+
+// Check if all access keys are defined
+if (!RECEPTIONIST_KEY || !OBSERVER_KEY || !SAFETY_KEY) {
+  console.error('Error: Missing required environment variables');
+  console.error('Please set the following environment variables:');
+  console.error('  RECEPTIONIST_KEY - Access key for front desk interface');
+  console.error('  OBSERVER_KEY - Access key for lap-line tracker interface');
+  console.error('  SAFETY_KEY - Access key for race control interface');
+  console.error('');
+  console.error('Example:');
+  console.error('  export RECEPTIONIST_KEY=8ded6076');
+  console.error('  export OBSERVER_KEY=662e0f6c');
+  console.error('  export SAFETY_KEY=a2d393bc');
+  console.error('  npm start');
+  process.exit(1);
+}
+
+// Race duration (10 minutes in production, 1 minute in dev)
+const RACE_DURATION = parseInt(process.env.RACE_DURATION) || 600000; // 10 minutes default
+
+// Data persistence file
+const DATA_FILE = path.join(__dirname, 'data.json');
+
+// Load persistent data
+let raceData = {
+  sessions: [],
+  currentSession: null,
+  raceMode: 'Danger', // Safe, Hazard, Danger, Finish
+  raceStartTime: null,
+  raceEndTime: null,
+  lapTimes: {},
+  currentLaps: {},
+  isRaceActive: false
+};
+
+// Load data from file if it exists
+if (fs.existsSync(DATA_FILE)) {
+  try {
+    const savedData = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    raceData = { ...raceData, ...savedData };
+  } catch (error) {
+    console.error('Error loading saved data:', error);
+  }
+}
+
+// Save data to file
+function saveData() {
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(raceData, null, 2));
+  } catch (error) {
+    console.error('Error saving data:', error);
+  }
+}
+
+// Serve static files
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Routes for different interfaces
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/front-desk', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'front-desk.html'));
+});
+
+app.get('/race-control', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'race-control.html'));
+});
+
+app.get('/lap-line-tracker', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'lap-line-tracker.html'));
+});
+
+app.get('/leader-board', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'leader-board.html'));
+});
+
+app.get('/next-race', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'next-race.html'));
+});
+
+app.get('/race-countdown', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'race-countdown.html'));
+});
+
+app.get('/race-flags', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'race-flags.html'));
+});
+
+// Socket.IO connection handling
+io.on('connection', (socket) => {
+  console.log('Client connected:', socket.id);
+
+  // Send current state to new client
+  socket.emit('stateUpdate', raceData);
+
+  // Authentication for employee interfaces
+  socket.on('authenticate', (data) => {
+    const { interface, accessKey } = data;
+    let isValid = false;
+
+    switch (interface) {
+      case 'front-desk':
+        isValid = accessKey === RECEPTIONIST_KEY;
+        break;
+      case 'race-control':
+        isValid = accessKey === SAFETY_KEY;
+        break;
+      case 'lap-line-tracker':
+        isValid = accessKey === OBSERVER_KEY;
+        break;
+    }
+
+    if (isValid) {
+      socket.authenticated = true;
+      socket.interface = interface;
+      socket.emit('authenticated', { success: true });
+      console.log(`Client ${socket.id} authenticated for ${interface}`);
+    } else {
+      // Wait 500ms before responding with error
+      setTimeout(() => {
+        socket.emit('authenticated', { success: false, error: 'Invalid access key' });
+      }, 500);
+    }
+  });
+
+  // Front desk operations
+  socket.on('createSession', (data) => {
+    if (!socket.authenticated || socket.interface !== 'front-desk') return;
+
+    const session = {
+      id: uuidv4(),
+      drivers: data.drivers || [],
+      createdAt: new Date().toISOString()
+    };
+
+    raceData.sessions.push(session);
+    saveData();
+    io.emit('stateUpdate', raceData);
+  });
+
+  socket.on('updateSession', (data) => {
+    if (!socket.authenticated || socket.interface !== 'front-desk') return;
+
+    const sessionIndex = raceData.sessions.findIndex(s => s.id === data.sessionId);
+    if (sessionIndex !== -1) {
+      raceData.sessions[sessionIndex] = { ...raceData.sessions[sessionIndex], ...data.updates };
+      saveData();
+      io.emit('stateUpdate', raceData);
+    }
+  });
+
+  socket.on('deleteSession', (data) => {
+    if (!socket.authenticated || socket.interface !== 'front-desk') return;
+
+    raceData.sessions = raceData.sessions.filter(s => s.id !== data.sessionId);
+    saveData();
+    io.emit('stateUpdate', raceData);
+  });
+
+  // Race control operations
+  socket.on('startRace', (data) => {
+    if (!socket.authenticated || socket.interface !== 'race-control') return;
+
+    const session = raceData.sessions.find(s => s.id === data.sessionId);
+    if (session) {
+      raceData.currentSession = session;
+      raceData.raceMode = 'Safe';
+      raceData.raceStartTime = Date.now();
+      raceData.raceEndTime = raceData.raceStartTime + RACE_DURATION;
+      raceData.isRaceActive = true;
+      raceData.lapTimes = {};
+      raceData.currentLaps = {};
+
+      // Initialize lap tracking for each driver
+      session.drivers.forEach((driver, index) => {
+        raceData.lapTimes[driver.carNumber] = null;
+        raceData.currentLaps[driver.carNumber] = 0;
+      });
+
+      saveData();
+      io.emit('stateUpdate', raceData);
+    }
+  });
+
+  socket.on('setRaceMode', (data) => {
+    if (!socket.authenticated || socket.interface !== 'race-control') return;
+
+    if (raceData.raceMode !== 'Finish') {
+      raceData.raceMode = data.mode;
+      saveData();
+      io.emit('stateUpdate', raceData);
+    }
+  });
+
+  socket.on('endRace', () => {
+    if (!socket.authenticated || socket.interface !== 'race-control') return;
+
+    raceData.raceMode = 'Finish';
+    saveData();
+    io.emit('stateUpdate', raceData);
+  });
+
+  socket.on('endSession', () => {
+    if (!socket.authenticated || socket.interface !== 'race-control') return;
+
+    raceData.currentSession = null;
+    raceData.raceMode = 'Danger';
+    raceData.isRaceActive = false;
+    raceData.raceStartTime = null;
+    raceData.raceEndTime = null;
+    raceData.lapTimes = {};
+    raceData.currentLaps = {};
+
+    saveData();
+    io.emit('stateUpdate', raceData);
+  });
+
+  // Lap tracking
+  socket.on('recordLap', (data) => {
+    if (!socket.authenticated || socket.interface !== 'lap-line-tracker') return;
+    if (!raceData.isRaceActive || raceData.raceMode === 'Finish') return;
+
+    const { carNumber } = data;
+    const currentTime = Date.now();
+    const raceTime = currentTime - raceData.raceStartTime;
+
+    // Increment lap count
+    raceData.currentLaps[carNumber] = (raceData.currentLaps[carNumber] || 0) + 1;
+
+    // Calculate lap time (simplified - in real system would track previous lap time)
+    const lapTime = raceTime / raceData.currentLaps[carNumber];
+
+    // Update fastest lap if this is faster
+    if (!raceData.lapTimes[carNumber] || lapTime < raceData.lapTimes[carNumber]) {
+      raceData.lapTimes[carNumber] = lapTime;
+    }
+
+    saveData();
+    io.emit('stateUpdate', raceData);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('Client disconnected:', socket.id);
+  });
+});
+
+// Race timer
+setInterval(() => {
+  if (raceData.isRaceActive && raceData.raceEndTime && Date.now() >= raceData.raceEndTime) {
+    raceData.raceMode = 'Finish';
+    saveData();
+    io.emit('stateUpdate', raceData);
+  }
+}, 1000);
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Racetrack Info System running on port ${PORT}`);
+  console.log('Available interfaces:');
+  console.log(`  Front Desk: http://localhost:${PORT}/front-desk`);
+  console.log(`  Race Control: http://localhost:${PORT}/race-control`);
+  console.log(`  Lap-line Tracker: http://localhost:${PORT}/lap-line-tracker`);
+  console.log(`  Leader Board: http://localhost:${PORT}/leader-board`);
+  console.log(`  Next Race: http://localhost:${PORT}/next-race`);
+  console.log(`  Race Countdown: http://localhost:${PORT}/race-countdown`);
+  console.log(`  Race Flags: http://localhost:${PORT}/race-flags`);
+});

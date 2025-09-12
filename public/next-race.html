@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Next Race - Beachside Racetrack</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .fullscreen-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 1000;
+        }
+        .fullscreen-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .race-status {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+        .current-race {
+            background: rgba(46, 204, 113, 0.2);
+            border: 2px solid #27ae60;
+        }
+        .next-race {
+            background: rgba(52, 152, 219, 0.2);
+            border: 2px solid #3498db;
+        }
+        .race-mode {
+            font-size: 1.5em;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+            display: inline-block;
+        }
+        .race-mode.safe {
+            background: #27ae60;
+        }
+        .race-mode.hazard {
+            background: #f39c12;
+        }
+        .race-mode.danger {
+            background: #e74c3c;
+        }
+        .race-mode.finish {
+            background: #34495e;
+        }
+        .drivers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .driver-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        .driver-card:hover {
+            transform: translateY(-5px);
+        }
+        .car-number {
+            font-size: 3em;
+            font-weight: bold;
+            color: #f39c12;
+            margin-bottom: 10px;
+        }
+        .driver-name {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .paddock-message {
+            background: rgba(241, 196, 15, 0.2);
+            border: 2px solid #f1c40f;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 30px 0;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        .no-race {
+            text-align: center;
+            padding: 60px;
+            font-size: 1.5em;
+            opacity: 0.7;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .timer {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #f39c12;
+        }
+    </style>
+</head>
+<body>
+    <button class="fullscreen-btn" onclick="toggleFullscreen()">Fullscreen</button>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🏁 Beachside Racetrack</h1>
+            <h2>Next Race Information</h2>
+        </div>
+
+        <div class="race-status" id="raceStatus">
+            <div id="statusText">No upcoming race</div>
+            <div class="timer" id="raceTimer">--:--</div>
+            <div class="race-mode" id="raceMode">Danger</div>
+        </div>
+
+        <div id="paddockMessage" class="paddock-message" style="display: none;">
+            🏁 Proceed to the Paddock - Race Starting Soon!
+        </div>
+
+        <div id="driversList">
+            <div class="no-race">No upcoming race</div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentState = null;
+
+        socket.on('stateUpdate', (data) => {
+            currentState = data;
+            updateInterface(data);
+        });
+
+        function updateInterface(data) {
+            updateRaceStatus(data);
+            updateDriversList(data);
+        }
+
+        function updateRaceStatus(data) {
+            const statusText = document.getElementById('statusText');
+            const raceTimer = document.getElementById('raceTimer');
+            const raceMode = document.getElementById('raceMode');
+            const paddockMessage = document.getElementById('paddockMessage');
+            const raceStatus = document.getElementById('raceStatus');
+            
+            if (data.isRaceActive && data.currentSession) {
+                // Current race is active
+                statusText.innerHTML = `
+                    <strong>Current Race:</strong> Session ${data.currentSession.id.substring(0, 8)}<br>
+                    <strong>Drivers:</strong> ${data.currentSession.drivers.length}
+                `;
+                
+                raceStatus.className = 'race-status current-race';
+                
+                if (data.raceEndTime) {
+                    const remaining = Math.max(0, data.raceEndTime - Date.now());
+                    const minutes = Math.floor(remaining / 60000);
+                    const seconds = Math.floor((remaining % 60000) / 1000);
+                    raceTimer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }
+                
+                raceMode.textContent = data.raceMode;
+                raceMode.className = `race-mode ${data.raceMode.toLowerCase()}`;
+                
+                // Show paddock message if race is starting
+                if (data.raceMode === 'Safe' || data.raceMode === 'Hazard') {
+                    paddockMessage.style.display = 'block';
+                } else {
+                    paddockMessage.style.display = 'none';
+                }
+            } else {
+                // No active race - show next upcoming race
+                const nextSession = data.sessions && data.sessions.length > 0 ? data.sessions[0] : null;
+                
+                if (nextSession) {
+                    statusText.innerHTML = `
+                        <strong>Next Race:</strong> Session ${nextSession.id.substring(0, 8)}<br>
+                        <strong>Drivers:</strong> ${nextSession.drivers.length}
+                    `;
+                    raceStatus.className = 'race-status next-race';
+                    paddockMessage.style.display = 'block';
+                } else {
+                    statusText.textContent = 'No upcoming race';
+                    raceStatus.className = 'race-status';
+                    paddockMessage.style.display = 'none';
+                }
+                
+                raceTimer.textContent = '--:--';
+                raceMode.textContent = 'Danger';
+                raceMode.className = 'race-mode danger';
+            }
+        }
+
+        function updateDriversList(data) {
+            const driversList = document.getElementById('driversList');
+            
+            let sessionToShow = null;
+            
+            if (data.isRaceActive && data.currentSession) {
+                // Show current race drivers
+                sessionToShow = data.currentSession;
+            } else if (data.sessions && data.sessions.length > 0) {
+                // Show next upcoming race drivers
+                sessionToShow = data.sessions[0];
+            }
+            
+            if (sessionToShow && sessionToShow.drivers.length > 0) {
+                driversList.innerHTML = `
+                    <div class="drivers-grid">
+                        ${sessionToShow.drivers.map(driver => `
+                            <div class="driver-card">
+                                <div class="car-number">#${driver.carNumber}</div>
+                                <div class="driver-name">${driver.name}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else {
+                driversList.innerHTML = '<div class="no-race">No upcoming race</div>';
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Update timer every second
+        setInterval(() => {
+            if (currentState && currentState.isRaceActive && currentState.raceEndTime) {
+                const remaining = Math.max(0, currentState.raceEndTime - Date.now());
+                const minutes = Math.floor(remaining / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                document.getElementById('raceTimer').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Front Desk - Beachside Racetrack</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .auth-form {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 30px;
+        }
+        .main-content {
+            display: none;
+        }
+        .main-content.authenticated {
+            display: block;
+        }
+        input[type="password"] {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            margin: 10px;
+            font-size: 16px;
+            width: 300px;
+        }
+        button {
+            padding: 12px 24px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover {
+            background: #c0392b;
+        }
+        .error {
+            color: #e74c3c;
+            margin-top: 10px;
+        }
+        .sessions {
+            display: grid;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .session-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .drivers-list {
+            margin-top: 15px;
+        }
+        .driver-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .add-driver {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .add-driver input {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+        }
+        .add-driver button {
+            background: #27ae60;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        .add-driver button:hover {
+            background: #229954;
+        }
+        .delete-btn {
+            background: #e74c3c;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .delete-btn:hover {
+            background: #c0392b;
+        }
+        .create-session {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .create-session button {
+            background: #27ae60;
+        }
+        .create-session button:hover {
+            background: #229954;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏢 Front Desk - Race Session Management</h1>
+        
+        <div class="auth-form" id="authForm">
+            <h2>Access Required</h2>
+            <p>Please enter the front desk access key:</p>
+            <input type="password" id="accessKey" placeholder="Enter access key">
+            <button onclick="authenticate()">Access</button>
+            <div id="authError" class="error"></div>
+        </div>
+
+        <div class="main-content" id="mainContent">
+            <div class="create-session">
+                <h2>Create New Race Session</h2>
+                <button onclick="createNewSession()">Create Session</button>
+            </div>
+
+            <div class="sessions" id="sessionsList">
+                <!-- Sessions will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let authenticated = false;
+
+        socket.on('authenticated', (data) => {
+            if (data.success) {
+                authenticated = true;
+                document.getElementById('authForm').style.display = 'none';
+                document.getElementById('mainContent').classList.add('authenticated');
+            } else {
+                document.getElementById('authError').textContent = data.error || 'Authentication failed';
+            }
+        });
+
+        socket.on('stateUpdate', (data) => {
+            updateSessionsList(data.sessions);
+        });
+
+        function authenticate() {
+            const accessKey = document.getElementById('accessKey').value;
+            if (accessKey) {
+                socket.emit('authenticate', {
+                    interface: 'front-desk',
+                    accessKey: accessKey
+                });
+            }
+        }
+
+        function createNewSession() {
+            if (!authenticated) return;
+            
+            const session = {
+                drivers: []
+            };
+            
+            socket.emit('createSession', session);
+        }
+
+        function updateSessionsList(sessions) {
+            const container = document.getElementById('sessionsList');
+            container.innerHTML = '';
+
+            sessions.forEach(session => {
+                const sessionCard = document.createElement('div');
+                sessionCard.className = 'session-card';
+                
+                sessionCard.innerHTML = `
+                    <div class="session-header">
+                        <h3>Session ${session.id.substring(0, 8)}</h3>
+                        <button class="delete-btn" onclick="deleteSession('${session.id}')">Delete</button>
+                    </div>
+                    <div class="drivers-list" id="drivers-${session.id}">
+                        ${session.drivers.map(driver => `
+                            <div class="driver-item">
+                                <span>Car #${driver.carNumber}: ${driver.name}</span>
+                                <button class="delete-btn" onclick="removeDriver('${session.id}', '${driver.name}')">Remove</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="add-driver">
+                        <input type="text" id="driverName-${session.id}" placeholder="Driver name">
+                        <input type="number" id="carNumber-${session.id}" placeholder="Car #" min="1" max="8">
+                        <button onclick="addDriver('${session.id}')">Add Driver</button>
+                    </div>
+                `;
+                
+                container.appendChild(sessionCard);
+            });
+        }
+
+        function addDriver(sessionId) {
+            if (!authenticated) return;
+            
+            const nameInput = document.getElementById(`driverName-${sessionId}`);
+            const carInput = document.getElementById(`carNumber-${sessionId}`);
+            
+            const name = nameInput.value.trim();
+            const carNumber = parseInt(carInput.value);
+            
+            if (name && carNumber >= 1 && carNumber <= 8) {
+                // Find the session and add the driver
+                socket.emit('updateSession', {
+                    sessionId: sessionId,
+                    updates: {
+                        drivers: [...(getCurrentSession(sessionId)?.drivers || []), { name, carNumber }]
+                    }
+                });
+                
+                nameInput.value = '';
+                carInput.value = '';
+            }
+        }
+
+        function removeDriver(sessionId, driverName) {
+            if (!authenticated) return;
+            
+            const session = getCurrentSession(sessionId);
+            if (session) {
+                const updatedDrivers = session.drivers.filter(d => d.name !== driverName);
+                socket.emit('updateSession', {
+                    sessionId: sessionId,
+                    updates: { drivers: updatedDrivers }
+                });
+            }
+        }
+
+        function deleteSession(sessionId) {
+            if (!authenticated) return;
+            
+            if (confirm('Are you sure you want to delete this session?')) {
+                socket.emit('deleteSession', { sessionId });
+            }
+        }
+
+        function getCurrentSession(sessionId) {
+            // This would need to be implemented to get current session data
+            // For now, we'll rely on the state update
+            return null;
+        }
+
+        // Allow Enter key to authenticate
+        document.getElementById('accessKey').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                authenticate();
+            }
+        });
+    </script>
+</body>
+</html>

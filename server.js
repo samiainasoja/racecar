@@ -160,6 +160,35 @@ io.on('connection', (socket) => {
 
     const sessionIndex = raceData.sessions.findIndex(s => s.id === data.sessionId);
     if (sessionIndex !== -1) {
+      // Check if this session is currently active (race is running)
+      const isCurrentSession = raceData.currentSession && raceData.currentSession.id === data.sessionId;
+      if (isCurrentSession && raceData.isRaceActive) {
+        socket.emit('error', { 
+          message: 'Cannot edit drivers during an active race. Please wait for the race to finish.' 
+        });
+        return;
+      }
+
+      // Check for duplicate driver names across all sessions
+      if (data.updates.drivers) {
+        const allDrivers = [];
+        raceData.sessions.forEach((session, index) => {
+          if (index !== sessionIndex) {
+            allDrivers.push(...session.drivers.map(d => d.name.toLowerCase()));
+          }
+        });
+        
+        const newDrivers = data.updates.drivers.map(d => d.name.toLowerCase());
+        const duplicates = newDrivers.filter(name => allDrivers.includes(name));
+        
+        if (duplicates.length > 0) {
+          socket.emit('error', { 
+            message: `Driver name(s) already exist: ${duplicates.join(', ')}. Please use different names.` 
+          });
+          return;
+        }
+      }
+      
       raceData.sessions[sessionIndex] = { ...raceData.sessions[sessionIndex], ...data.updates };
       saveData();
       io.emit('stateUpdate', raceData);
@@ -169,6 +198,15 @@ io.on('connection', (socket) => {
   socket.on('deleteSession', (data) => {
     if (!socket.authenticated || socket.interface !== 'front-desk') return;
 
+    // Check if this session is currently active (race is running)
+    const isCurrentSession = raceData.currentSession && raceData.currentSession.id === data.sessionId;
+    if (isCurrentSession && raceData.isRaceActive) {
+      socket.emit('error', { 
+        message: 'Cannot delete a session during an active race. Please wait for the race to finish.' 
+      });
+      return;
+    }
+
     raceData.sessions = raceData.sessions.filter(s => s.id !== data.sessionId);
     saveData();
     io.emit('stateUpdate', raceData);
@@ -176,7 +214,7 @@ io.on('connection', (socket) => {
 
   // Race control operations
   socket.on('startRace', (data) => {
-    if (!socket.authenticated || socket.interface !== 'race-control') return;
+    if (!socket.authenticated || (socket.interface !== 'race-control' && socket.interface !== 'front-desk')) return;
 
     const session = raceData.sessions.find(s => s.id === data.sessionId);
     if (session) {

@@ -203,7 +203,7 @@
                 }
             } else {
                 // No active race - show next upcoming race
-                const nextSession = data.sessions && data.sessions.length > 0 ? data.sessions[0] : null;
+                const nextSession = getNextUpcomingSession(data);
                 
                 if (nextSession) {
                     statusText.innerHTML = `
@@ -232,9 +232,9 @@
             if (data.isRaceActive && data.currentSession) {
                 // Show current race drivers
                 sessionToShow = data.currentSession;
-            } else if (data.sessions && data.sessions.length > 0) {
+            } else {
                 // Show next upcoming race drivers
-                sessionToShow = data.sessions[0];
+                sessionToShow = getNextUpcomingSession(data);
             }
             
             if (sessionToShow && sessionToShow.drivers.length > 0) {
@@ -251,6 +251,22 @@
             } else {
                 driversList.innerHTML = '<div class="no-race">No upcoming race</div>';
             }
+        }
+
+        function getNextUpcomingSession(data) {
+            if (!data.sessions || data.sessions.length === 0) {
+                return null;
+            }
+            
+            // Filter out the current session and sessions with no drivers
+            const upcomingSessions = data.sessions.filter(session => 
+                session.id !== (data.currentSession?.id) && 
+                session.drivers && 
+                session.drivers.length > 0
+            );
+            
+            // Return the first upcoming session (or null if none)
+            return upcomingSessions.length > 0 ? upcomingSessions[0] : null;
         }
 
         function toggleFullscreen() {

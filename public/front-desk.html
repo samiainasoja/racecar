@@ -128,6 +128,101 @@
         .create-session button:hover {
             background: #229954;
         }
+        .upcoming-races {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .all-sessions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .races-list {
+            display: grid;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .race-card {
+            background: rgba(46, 204, 113, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(46, 204, 113, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .race-info {
+            flex: 1;
+        }
+        .race-drivers {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 5px;
+        }
+        .race-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .start-race-btn {
+            background: #27ae60;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        .start-race-btn:hover {
+            background: #229954;
+        }
+        .no-upcoming {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-style: italic;
+            padding: 20px;
+        }
+        .error-message {
+            background: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            display: none;
+        }
+        .error-message.show {
+            display: block;
+        }
+        .session-card.current-session {
+            border: 2px solid #f39c12;
+            background: rgba(243, 156, 18, 0.1);
+        }
+        .session-card.current-session h3 {
+            color: #f39c12;
+        }
+        .add-driver.disabled {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .add-driver.disabled input,
+        .add-driver.disabled button {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        .editing-disabled-notice {
+            color: #e74c3c;
+            font-size: 12px;
+            font-style: italic;
+            margin-top: 10px;
+            text-align: center;
+        }
+        button:disabled {
+            background: #95a5a6 !important;
+            cursor: not-allowed !important;
+            opacity: 0.6;
+        }
     </style>
 </head>
 <body>
@@ -143,13 +238,25 @@
         </div>
 
         <div class="main-content" id="mainContent">
+            <div class="error-message" id="errorMessage"></div>
+            
             <div class="create-session">
                 <h2>Create New Race Session</h2>
                 <button onclick="createNewSession()">Create Session</button>
             </div>
 
-            <div class="sessions" id="sessionsList">
-                <!-- Sessions will be populated here -->
+            <div class="upcoming-races">
+                <h2>🏁 Upcoming Races</h2>
+                <div class="races-list" id="upcomingRacesList">
+                    <!-- Upcoming races will be populated here -->
+                </div>
+            </div>
+
+            <div class="all-sessions">
+                <h2>📋 All Race Sessions</h2>
+                <div class="sessions" id="sessionsList">
+                    <!-- All sessions will be populated here -->
+                </div>
             </div>
         </div>
     </div>
@@ -169,7 +276,13 @@
         });
 
         socket.on('stateUpdate', (data) => {
-            updateSessionsList(data.sessions);
+            currentSessionsData = data.sessions;
+            updateSessionsList(data.sessions, data.currentSession);
+            updateUpcomingRaces(data.sessions, data.currentSession);
+        });
+
+        socket.on('error', (data) => {
+            showError(data.message);
         });
 
         function authenticate() {
@@ -192,31 +305,82 @@
             socket.emit('createSession', session);
         }
 
-        function updateSessionsList(sessions) {
+        function updateUpcomingRaces(sessions, currentSession) {
+            const container = document.getElementById('upcomingRacesList');
+            container.innerHTML = '';
+
+            // Filter out the current session and sessions with no drivers
+            const upcomingSessions = sessions.filter(session => 
+                session.id !== (currentSession?.id) && 
+                session.drivers && 
+                session.drivers.length > 0
+            );
+
+            if (upcomingSessions.length === 0) {
+                container.innerHTML = '<div class="no-upcoming">No upcoming races scheduled</div>';
+                return;
+            }
+
+            upcomingSessions.forEach(session => {
+                const raceCard = document.createElement('div');
+                raceCard.className = 'race-card';
+                
+                const driversList = session.drivers.map(driver => 
+                    `Car #${driver.carNumber}: ${driver.name}`
+                ).join(', ');
+                
+                raceCard.innerHTML = `
+                    <div class="race-info">
+                        <h4>Race Session ${session.id.substring(0, 8)}</h4>
+                        <div class="race-drivers">${driversList}</div>
+                        <div class="race-drivers">${session.drivers.length} driver(s) registered</div>
+                    </div>
+                    <div class="race-actions">
+                        <button class="start-race-btn" onclick="startRace('${session.id}')">Start Race</button>
+                        <button class="delete-btn" onclick="deleteSession('${session.id}')">Delete</button>
+                    </div>
+                `;
+                
+                container.appendChild(raceCard);
+            });
+        }
+
+        function updateSessionsList(sessions, currentSession) {
             const container = document.getElementById('sessionsList');
             container.innerHTML = '';
 
+            // Debug: Log sessions to see what we're getting
+            console.log('updateSessionsList called with sessions:', sessions);
+            console.log('currentSession:', currentSession);
+
             sessions.forEach(session => {
                 const sessionCard = document.createElement('div');
-                sessionCard.className = 'session-card';
+                const isCurrentSession = currentSession && session.id === currentSession.id;
+                sessionCard.className = `session-card ${isCurrentSession ? 'current-session' : ''}`;
+                
+                const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
+                
+                const editingDisabled = isCurrentSession;
+                const editingDisabledText = editingDisabled ? ' (Editing disabled during race)' : '';
                 
                 sessionCard.innerHTML = `
                     <div class="session-header">
-                        <h3>Session ${session.id.substring(0, 8)}</h3>
-                        <button class="delete-btn" onclick="deleteSession('${session.id}')">Delete</button>
+                        <h3>Session ${session.id.substring(0, 8)}${statusText}</h3>
+                        <button class="delete-btn" onclick="deleteSession('${session.id}')" ${editingDisabled ? 'disabled' : ''}>Delete</button>
                     </div>
                     <div class="drivers-list" id="drivers-${session.id}">
                         ${session.drivers.map(driver => `
                             <div class="driver-item">
                                 <span>Car #${driver.carNumber}: ${driver.name}</span>
-                                <button class="delete-btn" onclick="removeDriver('${session.id}', '${driver.name}')">Remove</button>
+                                <button class="delete-btn" onclick="removeDriver('${session.id}', '${driver.name}')" ${editingDisabled ? 'disabled' : ''}>Remove</button>
                             </div>
                         `).join('')}
                     </div>
-                    <div class="add-driver">
-                        <input type="text" id="driverName-${session.id}" placeholder="Driver name">
-                        <input type="number" id="carNumber-${session.id}" placeholder="Car #" min="1" max="8">
-                        <button onclick="addDriver('${session.id}')">Add Driver</button>
+                    <div class="add-driver ${editingDisabled ? 'disabled' : ''}">
+                        <input type="text" id="driverName-${session.id}" placeholder="Driver name" ${editingDisabled ? 'disabled' : ''}>
+                        <input type="number" id="carNumber-${session.id}" placeholder="Car #" min="1" max="8" ${editingDisabled ? 'disabled' : ''}>
+                        <button onclick="addDriver('${session.id}')" ${editingDisabled ? 'disabled' : ''}>Add Driver</button>
+                        ${editingDisabled ? '<div class="editing-disabled-notice">Driver editing is disabled during active races</div>' : ''}
                     </div>
                 `;
                 
@@ -233,18 +397,34 @@
             const name = nameInput.value.trim();
             const carNumber = parseInt(carInput.value);
             
-            if (name && carNumber >= 1 && carNumber <= 8) {
-                // Find the session and add the driver
-                socket.emit('updateSession', {
-                    sessionId: sessionId,
-                    updates: {
-                        drivers: [...(getCurrentSession(sessionId)?.drivers || []), { name, carNumber }]
-                    }
-                });
-                
-                nameInput.value = '';
-                carInput.value = '';
+            if (!name) {
+                showError('Please enter a driver name');
+                return;
             }
+            
+            if (!carNumber || carNumber < 1 || carNumber > 8) {
+                showError('Please enter a valid car number (1-8)');
+                return;
+            }
+            
+            // Check for duplicate names in current session
+            const currentSession = getCurrentSession(sessionId);
+            if (currentSession && currentSession.drivers.some(d => d.name.toLowerCase() === name.toLowerCase())) {
+                showError('A driver with this name already exists in this session');
+                return;
+            }
+            
+            // Find the session and add the driver
+            socket.emit('updateSession', {
+                sessionId: sessionId,
+                updates: {
+                    drivers: [...(currentSession?.drivers || []), { name, carNumber }]
+                }
+            });
+            
+            nameInput.value = '';
+            carInput.value = '';
+            hideError();
         }
 
         function removeDriver(sessionId, driverName) {
@@ -268,10 +448,32 @@
             }
         }
 
+        function startRace(sessionId) {
+            if (!authenticated) return;
+            
+            if (confirm('Are you sure you want to start this race? This will begin the race immediately.')) {
+                socket.emit('startRace', { sessionId });
+            }
+        }
+
+        let currentSessionsData = [];
+
         function getCurrentSession(sessionId) {
-            // This would need to be implemented to get current session data
-            // For now, we'll rely on the state update
-            return null;
+            return currentSessionsData.find(s => s.id === sessionId);
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+            setTimeout(() => {
+                hideError();
+            }, 5000);
+        }
+
+        function hideError() {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.classList.remove('show');
         }
 
         // Allow Enter key to authenticate

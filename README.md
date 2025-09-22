@@ -227,6 +227,199 @@ racetrack/
 
 MIT License - See LICENSE file for details.
 
+## 🧪 Testing & Review Guide
+
+### 🚀 Quick Start for Reviewers
+
+**Option 1: Automated Setup**
+```bash
+git clone <repository-url>
+cd racetrack
+npm run setup    # Runs setup.sh automatically
+npm run demo     # Starts in development mode
+```
+
+**Option 2: Manual Setup**
+```bash
+git clone <repository-url>
+cd racetrack
+npm install
+export RECEPTIONIST_KEY=8ded6076
+export OBSERVER_KEY=662e0f6c
+export SAFETY_KEY=a2d393bc
+npm run dev      # 1-minute races for faster testing
+```
+
+**Option 3: Load Sample Data**
+```bash
+npm run load-sample    # Loads pre-configured test data
+npm run demo          # Start with sample races ready
+```
+
+### 📋 Testing Resources
+
+- **📖 [Testing Checklist](TESTING_CHECKLIST.md)** - Complete testing checklist
+- **🎬 [Demo Guide](demo.md)** - Step-by-step demo instructions
+- **⚙️ [Setup Script](setup.sh)** - Automated setup script
+- **📊 [Sample Data](sample-data.json)** - Pre-configured test data
+
+### Quick Start for Reviewers
+
+1. **Clone and Setup**:
+```bash
+git clone <repository-url>
+cd racetrack
+npm install
+```
+
+2. **Set Environment Variables** (Required):
+```bash
+export RECEPTIONIST_KEY=8ded6076
+export OBSERVER_KEY=662e0f6c
+export SAFETY_KEY=a2d393bc
+```
+
+3. **Start in Development Mode** (1-minute races for faster testing):
+```bash
+npm run dev
+```
+
+4. **Open Multiple Browser Tabs**:
+   - `http://localhost:3000/front-desk` (Receptionist)
+   - `http://localhost:3000/race-control` (Safety Official)
+   - `http://localhost:3000/lap-line-tracker` (Observer)
+   - `http://localhost:3000/leader-board` (Public Display)
+   - `http://localhost:3000/next-race` (Public Display)
+
+### 🎯 Testing Scenarios
+
+#### **Scenario 1: Complete Race Flow**
+1. **Front Desk**: Create session, add 3-4 drivers with car numbers 1-4
+2. **Race Control**: Start the race (mode changes to "Safe")
+3. **Lap-line Tracker**: Click car buttons as cars "cross the line"
+4. **Leader Board**: Watch real-time updates
+5. **Race Control**: Change modes (Safe → Hazard → Danger → Finish)
+6. **Race Control**: End session when race finishes
+
+#### **Scenario 2: Multi-Session Testing**
+1. Create 2-3 different race sessions with different drivers
+2. Start first race, let it run, end session
+3. Verify next race automatically becomes available
+4. Test that sessions queue properly
+
+#### **Scenario 3: Real-time Updates**
+1. Open all interfaces in different browser tabs
+2. Make changes in one interface
+3. Verify all other interfaces update instantly
+4. Test flag changes propagate to all displays
+
+#### **Scenario 4: Security Testing**
+1. Try accessing employee interfaces without keys
+2. Enter wrong access keys (should see 500ms delay)
+3. Verify public displays work without authentication
+
+### 🔍 Key Features to Test
+
+#### **✅ Real-time Communication**
+- [ ] Changes in one interface appear instantly in others
+- [ ] No page refreshes needed
+- [ ] Timer counts down in real-time
+- [ ] Flag changes appear immediately
+
+#### **✅ Race Management**
+- [ ] Can create multiple race sessions
+- [ ] Drivers can be added/removed from sessions
+- [ ] Car numbers are validated (1-8 only)
+- [ ] Duplicate driver names are prevented
+- [ ] Sessions can be deleted
+
+#### **✅ Race Control**
+- [ ] Race starts with "Safe" mode
+- [ ] All 4 race modes work (Safe, Hazard, Danger, Finish)
+- [ ] Flag displays change color correctly
+- [ ] Timer counts down from 10 minutes (1 minute in dev)
+- [ ] Race ends automatically when timer expires
+
+#### **✅ Lap Tracking**
+- [ ] Lap buttons appear when race starts
+- [ ] Clicking buttons increments lap counts
+- [ ] Fastest lap times are tracked
+- [ ] Leader board updates in real-time
+- [ ] Buttons disappear when race ends
+
+#### **✅ Data Persistence**
+- [ ] Data survives server restart
+- [ ] Race sessions are preserved
+- [ ] Lap times are maintained
+- [ ] Race state is restored
+
+### 🚀 Demo Script for Presentations
+
+#### **5-Minute Demo Flow**:
+1. **Setup** (30 seconds): Show environment setup
+2. **Create Race** (1 minute): Add drivers and start race
+3. **Live Racing** (2 minutes): Show real-time updates, lap tracking
+4. **Race Control** (1 minute): Demonstrate mode changes
+5. **Results** (30 seconds): Show final leader board
+
+#### **10-Minute Deep Demo**:
+1. **System Overview** (2 minutes): Explain architecture
+2. **Multi-Session Setup** (2 minutes): Create multiple races
+3. **Complete Race Flow** (4 minutes): Full race simulation
+4. **Real-time Features** (1 minute): Show instant updates
+5. **Security & Persistence** (1 minute): Demonstrate robustness
+
+### 🐛 Common Issues & Solutions
+
+#### **Server Won't Start**
+```bash
+# Check if environment variables are set
+echo $RECEPTIONIST_KEY
+echo $OBSERVER_KEY  
+echo $SAFETY_KEY
+
+# If empty, set them:
+export RECEPTIONIST_KEY=8ded6076
+export OBSERVER_KEY=662e0f6c
+export SAFETY_KEY=a2d393bc
+```
+
+#### **Interfaces Not Updating**
+- Check browser console for errors
+- Verify Socket.IO connection in Network tab
+- Ensure server is running on correct port
+
+#### **Access Denied**
+- Verify correct access keys are set
+- Wait 500ms between failed attempts
+- Check environment variables match interface requirements
+
+### 📊 Performance Testing
+
+#### **Load Testing**:
+- Open 10+ browser tabs with different interfaces
+- Verify all update simultaneously
+- Test with multiple concurrent users
+
+#### **Network Testing**:
+- Test on different devices (phone, tablet, desktop)
+- Test on different networks
+- Use ngrok for external access testing
+
+### 🎨 UI/UX Testing
+
+#### **Responsive Design**:
+- [ ] Mobile-friendly Race Control interface
+- [ ] Tablet-optimized Lap-line Tracker
+- [ ] Large display-optimized public screens
+- [ ] Full-screen mode works on all public displays
+
+#### **User Experience**:
+- [ ] Intuitive navigation
+- [ ] Clear visual feedback
+- [ ] Professional racing aesthetics
+- [ ] Error messages are helpful
+
 ## Support
 
 For issues or questions, please contact the development team or create an issue in the repository.

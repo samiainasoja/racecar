@@ -1,0 +1,64 @@
+{
+  "sessions": [
+    {
+      "id": "db697879-0934-4d92-b822-4706c7ac08e3",
+      "drivers": [
+        {
+          "name": "raikkone",
+          "carNumber": 1
+        },
+        {
+          "name": "sebu",
+          "carNumber": 2
+        },
+        {
+          "name": "mestari",
+          "carNumber": 3
+        },
+        {
+          "name": "retu",
+          "carNumber": 4
+        }
+      ],
+      "createdAt": "2025-09-21T15:47:44.419Z"
+    }
+  ],
+  "currentSession": {
+    "id": "db697879-0934-4d92-b822-4706c7ac08e3",
+    "drivers": [
+      {
+        "name": "raikkone",
+        "carNumber": 1
+      },
+      {
+        "name": "sebu",
+        "carNumber": 2
+      },
+      {
+        "name": "mestari",
+        "carNumber": 3
+      },
+      {
+        "name": "retu",
+        "carNumber": 4
+      }
+    ],
+    "createdAt": "2025-09-21T15:47:44.419Z"
+  },
+  "raceMode": "Finish",
+  "raceStartTime": 1758469734076,
+  "raceEndTime": 1758470334076,
+  "lapTimes": {
+    "1": 18496.5,
+    "2": 37157.666666666664,
+    "3": 109654.5,
+    "4": 5917.810810810811
+  },
+  "currentLaps": {
+    "1": 12,
+    "2": 6,
+    "3": 2,
+    "4": 37
+  },
+  "isRaceActive": true
+}

@@ -35,6 +35,25 @@
         .fullscreen-btn:hover {
             background: rgba(255, 255, 255, 0.3);
         }
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+            transition: background 0.3s ease;
+            z-index: 1000;
+        }
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
         .flag-display {
             width: 100vw;
             height: 100vh;
@@ -97,6 +116,7 @@
 </head>
 <body>
     <button class="fullscreen-btn" onclick="toggleFullscreen()">Fullscreen</button>
+    <a href="/" class="back-btn">← Back to Home</a>
     
     <div class="flag-display" id="flagDisplay">
         <div class="flag-text">🔴 DANGER</div>

@@ -1,0 +1,51 @@
+{
+  "sessions": [
+    {
+      "id": "demo-session-1",
+      "drivers": [
+        {
+          "name": "Alice Johnson",
+          "carNumber": 1
+        },
+        {
+          "name": "Bob Smith",
+          "carNumber": 2
+        },
+        {
+          "name": "Charlie Brown",
+          "carNumber": 3
+        },
+        {
+          "name": "Diana Prince",
+          "carNumber": 4
+        }
+      ],
+      "createdAt": "2024-01-01T10:00:00.000Z"
+    },
+    {
+      "id": "demo-session-2",
+      "drivers": [
+        {
+          "name": "Eve Wilson",
+          "carNumber": 1
+        },
+        {
+          "name": "Frank Miller",
+          "carNumber": 2
+        },
+        {
+          "name": "Grace Lee",
+          "carNumber": 3
+        }
+      ],
+      "createdAt": "2024-01-01T10:15:00.000Z"
+    }
+  ],
+  "currentSession": null,
+  "raceMode": "Danger",
+  "raceStartTime": null,
+  "raceEndTime": null,
+  "lapTimes": {},
+  "currentLaps": {},
+  "isRaceActive": false
+}

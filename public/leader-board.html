@@ -17,6 +17,26 @@
         .container {
             max-width: 1200px;
             margin: 0 auto;
+            position: relative;
+        }
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+            transition: background 0.3s ease;
+            z-index: 1000;
+        }
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
         }
         .header {
             text-align: center;
@@ -189,6 +209,7 @@
 </head>
 <body>
     <button class="fullscreen-btn" onclick="toggleFullscreen()">Fullscreen</button>
+    <a href="/" class="back-btn">← Back to Home</a>
     
     <div class="container">
         <div class="header">
@@ -260,6 +281,10 @@
                 const sortedDrivers = drivers.sort((a, b) => {
                     const timeA = data.lapTimes[a.carNumber] || Infinity;
                     const timeB = data.lapTimes[b.carNumber] || Infinity;
+                    // Sort by fastest time first (ascending order), but put drivers with no time at the bottom
+                    if (timeA === Infinity && timeB === Infinity) return 0;
+                    if (timeA === Infinity) return 1;
+                    if (timeB === Infinity) return -1;
                     return timeA - timeB;
                 });
                 

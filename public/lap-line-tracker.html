@@ -17,6 +17,26 @@
         .container {
             max-width: 1200px;
             margin: 0 auto;
+            position: relative;
+        }
+        .back-btn {
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+            transition: background 0.3s ease;
+            z-index: 100;
+        }
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
         }
         .auth-form {
             background: rgba(255, 255, 255, 0.1);
@@ -140,6 +160,7 @@
 </head>
 <body>
     <div class="container">
+        <a href="/" class="back-btn">← Back to Home</a>
         <h1>📱 Lap-line Tracker - Observer Interface</h1>
         
         <div class="auth-form" id="authForm">

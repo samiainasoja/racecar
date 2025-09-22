@@ -5,7 +5,11 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "RACE_DURATION=60000 node server.js"
+    "dev": "RACE_DURATION=60000 node server.js",
+    "test": "npm run dev",
+    "demo": "npm run dev",
+    "setup": "./setup.sh",
+    "load-sample": "node load-sample-data.js"
   },
   "dependencies": {
     "express": "^4.18.2",

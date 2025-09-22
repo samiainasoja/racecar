@@ -76,26 +76,38 @@ The server will start on port 3000 by default.
 
 **Features**:
 - Create new race sessions
+- View upcoming races in dedicated section
 - Add/remove drivers to sessions
-- Assign car numbers to drivers
+- Assign car numbers to drivers (1-8)
 - Delete race sessions
+- Start races directly from upcoming races
+- Duplicate driver name prevention
+- Driver editing protection during active races
 
 **How to use**:
-1. Enter the receptionist access key
+1. Enter the receptionist access key (`8ded6076`)
 2. Click "Create Session" to create a new race
 3. Add drivers by entering their name and car number (1-8)
 4. Remove drivers by clicking the "Remove" button
 5. Delete entire sessions using the "Delete" button
+6. Start races using the "Start Race" button in upcoming races section
+
+**Important Notes**:
+- Driver names must be unique across all sessions
+- Driver editing is disabled during active races
+- Sessions remain visible in "All Race Sessions" when started
 
 ### 2. Race Control - Safety Official Interface
 
-**Access**: Navigate to `/race-control` and enter the safety official access key.
+**Access**: Navigate to `/race-control` and enter the safety official access key (`a2d393bc`).
 
 **Features**:
 - Start races from available sessions
 - Control race modes (Safe, Hazard, Danger, Finish)
 - End races and sessions
 - Monitor race timer
+- Mobile-optimized interface
+- Real-time flag display updates
 
 **How to use**:
 1. Enter the safety official access key
@@ -108,14 +120,22 @@ The server will start on port 3000 by default.
 4. Click "End Race" when the timer expires or to finish early
 5. Click "End Session" when all cars have returned to pit lane
 
+**Race Flow**:
+- When race starts: Mode changes to "Safe", leader board updates, Next Race switches
+- When "Finish" is selected: Race controls disappear, "End Session" button appears
+- When session ends: Next session appears, race mode changes to "Danger"
+
 ### 3. Lap-line Tracker - Observer Interface
 
-**Access**: Navigate to `/lap-line-tracker` and enter the observer access key.
+**Access**: Navigate to `/lap-line-tracker` and enter the observer access key (`662e0f6c`).
 
 **Features**:
 - Record lap times for each car
 - View current lap counts
 - Monitor race status
+- Large tappable buttons for each car
+- Tablet-optimized interface (landscape/portrait)
+- Real-time leader board updates
 
 **How to use**:
 1. Enter the observer access key
@@ -124,18 +144,30 @@ The server will start on port 3000 by default.
 4. Monitor the current lap times and counts
 5. Buttons become disabled when race ends
 
+**Important Notes**:
+- First lap starts when car crosses the line for the first time
+- Leader board updates in real-time as laps are recorded
+- Buttons are disabled between races
+
 ### 4. Public Displays
 
 #### Leader Board (`/leader-board`)
 - Shows real-time race results
-- Displays fastest lap times
+- Displays fastest lap times for each car
+- Ordered by fastest lap times
+- Shows current lap count for each car
+- Displays driver names and car numbers
+- Shows remaining race time
+- Shows flag color for current race mode
 - Updates automatically as cars complete laps
-- Shows race timer and current mode
 
 #### Next Race (`/next-race`)
 - Shows upcoming race information
-- Displays driver assignments and car numbers
+- Displays driver names and assigned car numbers
 - Shows "Proceed to Paddock" message when race is starting
+- Switches to subsequent race when current race starts
+- Shows "No upcoming race" when no sessions available
+- Full-screen optimized for large displays
 
 #### Race Countdown (`/race-countdown`)
 - Large countdown timer for current race
@@ -144,8 +176,13 @@ The server will start on port 3000 by default.
 
 #### Race Flags (`/race-flags`)
 - Full-screen flag display
-- Shows current race mode with appropriate colors
+- Shows current race mode with appropriate colors:
+  - **Safe**: Green flag
+  - **Hazard**: Yellow flag
+  - **Danger**: Red flag
+  - **Finish**: Checkered flag
 - Designed for track-side displays
+- Updates in real-time when race mode changes
 
 ## Race Flow
 
@@ -153,8 +190,27 @@ The server will start on port 3000 by default.
 2. **Preparation**: Drivers check the "Next Race" display for their assignments
 3. **Start**: Safety Official starts the race from Race Control
 4. **Racing**: Lap-line Observer records lap times, Safety Official controls race modes
-5. **Finish**: Race automatically ends after 10 minutes or when manually ended
+5. **Finish**: Race automatically ends after 10 minutes (1 minute in dev mode) or when manually ended
 6. **Cleanup**: Safety Official ends the session when all cars return to pit lane
+
+## Interface Access
+
+| Interface        | Persona           | Route               | Access Key |
+| ---------------- | ----------------- | ------------------- | ---------- |
+| Front Desk       | Receptionist      | `/front-desk`       | `8ded6076` |
+| Race Control     | Safety Official   | `/race-control`     | `a2d393bc` |
+| Lap-line Tracker | Lap-line Observer | `/lap-line-tracker` | `662e0f6c` |
+| Leader Board     | Guest             | `/leader-board`     | None       |
+| Next Race        | Race Driver       | `/next-race`        | None       |
+| Race Countdown   | Race Driver       | `/race-countdown`   | None       |
+| Race Flag        | Race Driver       | `/race-flags`       | None       |
+
+## Network Access
+
+- **Local Access**: `http://localhost:3000/[interface]`
+- **Network Access**: `http://[server-ip]:3000/[interface]`
+- All interfaces are accessible from devices on other networks
+- Mobile phones can access interfaces while server runs on computer
 
 ## Race Modes
 
@@ -179,6 +235,8 @@ Data persists across server restarts, allowing the system to maintain state.
 - Access keys are validated before allowing any race control operations
 - Failed authentication attempts have a 500ms delay to prevent brute force
 - Public displays require no authentication
+- Server will not start unless all required environment variables are set
+- Access codes in environment variables must match the accepted codes in interfaces
 
 ## Development
 
@@ -201,10 +259,11 @@ racetrack/
 ```
 
 ### Adding Features
-- All real-time communication uses Socket.IO
+- All real-time communication uses Socket.IO (no API calls or polling)
 - Server state is managed in `raceData` object
 - Frontend interfaces listen for `stateUpdate` events
 - Data is automatically persisted to JSON file
+- Real-time updates across all interfaces when race state changes
 
 ## Troubleshooting
 

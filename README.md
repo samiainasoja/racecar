@@ -31,40 +31,28 @@ A real-time racetrack information system for Beachside Racetrack that manages ra
 ### Environment Variables
 Before starting the server, you must set the following environment variables for access keys:
 
-```bash
 export RECEPTIONIST_KEY=your_receptionist_key_here
 export OBSERVER_KEY=your_observer_key_here
 export SAFETY_KEY=your_safety_key_here
-```
 
 ### Installation
 1. Clone the repository:
-```bash
 git clone https://gitea.kood.tech/johansebastianrodriguez/racetrack.git
 cd racetrack
-```
 
 2. Install dependencies:
-```bash
 npm install
-```
 
 3. Set environment variables:
-```bash
 export RECEPTIONIST_KEY=8ded6076
 export OBSERVER_KEY=662e0f6c
 export SAFETY_KEY=a2d393bc
-```
 
 4. Start the server:
-```bash
 npm start
-```
 
 For development (1-minute races instead of 10-minute):
-```bash
 npm run dev
-```
 
 The server will start on port 3000 by default.
 
@@ -241,7 +229,6 @@ Data persists across server restarts, allowing the system to maintain state.
 ## Development
 
 ### Project Structure
-```
 racetrack/
 ├── server.js              # Main server file
 ├── package.json           # Dependencies and scripts
@@ -256,7 +243,6 @@ racetrack/
     ├── next-race.html    # Next race display
     ├── race-countdown.html # Countdown display
     └── race-flags.html   # Flag display
-```
 
 ### Adding Features
 - All real-time communication uses Socket.IO (no API calls or polling)
@@ -291,15 +277,12 @@ MIT License - See LICENSE file for details.
 ### 🚀 Quick Start for Reviewers
 
 **Option 1: Automated Setup**
-```bash
 git clone <repository-url>
 cd racetrack
 npm run setup    # Runs setup.sh automatically
 npm run demo     # Starts in development mode
-```
 
 **Option 2: Manual Setup**
-```bash
 git clone <repository-url>
 cd racetrack
 npm install
@@ -307,13 +290,10 @@ export RECEPTIONIST_KEY=8ded6076
 export OBSERVER_KEY=662e0f6c
 export SAFETY_KEY=a2d393bc
 npm run dev      # 1-minute races for faster testing
-```
 
 **Option 3: Load Sample Data**
-```bash
 npm run load-sample    # Loads pre-configured test data
 npm run demo          # Start with sample races ready
-```
 
 ### 📋 Testing Resources
 
@@ -325,23 +305,17 @@ npm run demo          # Start with sample races ready
 ### Quick Start for Reviewers
 
 1. **Clone and Setup**:
-```bash
 git clone <repository-url>
 cd racetrack
 npm install
-```
 
 2. **Set Environment Variables** (Required):
-```bash
 export RECEPTIONIST_KEY=8ded6076
 export OBSERVER_KEY=662e0f6c
 export SAFETY_KEY=a2d393bc
-```
 
 3. **Start in Development Mode** (1-minute races for faster testing):
-```bash
 npm run dev
-```
 
 4. **Open Multiple Browser Tabs**:
    - `http://localhost:3000/front-desk` (Receptionist)
@@ -431,7 +405,6 @@ npm run dev
 ### 🐛 Common Issues & Solutions
 
 #### **Server Won't Start**
-```bash
 # Check if environment variables are set
 echo $RECEPTIONIST_KEY
 echo $OBSERVER_KEY  
@@ -441,7 +414,6 @@ echo $SAFETY_KEY
 export RECEPTIONIST_KEY=8ded6076
 export OBSERVER_KEY=662e0f6c
 export SAFETY_KEY=a2d393bc
-```
 
 #### **Interfaces Not Updating**
 - Check browser console for errors

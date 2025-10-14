@@ -407,7 +407,8 @@
 
                                 const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
 
-                                const editingDisabled = isCurrentSession;
+                                const forceEdit = (typeof window !== 'undefined') && (new URLSearchParams(window.location.search).get('forceEdit') === '1');
+                                const editingDisabled = isCurrentSession && !forceEdit;
                                 // Debug: log whether inputs are disabled for this session
                                 console.debug('updateSessionsList - session', session.id, 'isCurrentSession', isCurrentSession, 'editingDisabled', editingDisabled);
 

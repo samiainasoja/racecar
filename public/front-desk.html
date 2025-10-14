@@ -408,6 +408,8 @@
                                 const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
 
                                 const editingDisabled = isCurrentSession;
+                                // Debug: log whether inputs are disabled for this session
+                                console.debug('updateSessionsList - session', session.id, 'isCurrentSession', isCurrentSession, 'editingDisabled', editingDisabled);
 
                                 sessionCard.innerHTML = `
                                         <div class="session-header">

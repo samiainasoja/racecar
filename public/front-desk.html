@@ -18,11 +18,12 @@
             max-width: 1200px;
             margin: 0 auto;
             position: relative;
+            padding-top: 60px; /* reserve space for absolute back button */
         }
         .back-btn {
             position: absolute;
-            top: 0;
-            left: 0;
+            top: 10px;
+            left: 10px;
             background: rgba(255, 255, 255, 0.2);
             color: white;
             border: none;
@@ -34,6 +35,12 @@
             display: inline-block;
             transition: background 0.3s ease;
             z-index: 100;
+        }
+
+        /* Reduce reserved space on narrow screens */
+        @media (max-width: 600px) {
+            .container { padding-top: 52px; }
+            .back-btn { top: 8px; left: 8px; padding: 8px 14px; font-size: 13px; }
         }
         .back-btn:hover {
             background: rgba(255, 255, 255, 0.3);

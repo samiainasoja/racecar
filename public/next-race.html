@@ -179,6 +179,9 @@
             🏁 Proceed to the Paddock - Race Starting Soon!
         </div>
 
+            <!-- transient paddock flash when previous race ends and a next session exists -->
+            <div id="paddockFlash" class="paddock-message" style="display:none; position: fixed; left: 50%; transform: translateX(-50%); top: 20px; z-index: 2000;">Proceed to the Paddock - Next race ready</div>
+
         <div id="driversList">
             <div class="no-race">No upcoming race</div>
         </div>
@@ -187,10 +190,18 @@
     <script>
         const socket = io();
         let currentState = null;
+        let prevIsRaceActive = false;
 
         socket.on('stateUpdate', (data) => {
             currentState = data;
-            updateInterface(data);
+                // detect transition from active -> not active
+                if (prevIsRaceActive && !data.isRaceActive) {
+                    // if there's a next session, show the paddock flash briefly
+                    const next = getNextUpcomingSession(data);
+                    if (next) showPaddockFlash();
+                }
+                prevIsRaceActive = !!data.isRaceActive;
+                updateInterface(data);
         });
 
         function updateInterface(data) {
@@ -262,19 +273,23 @@
         }
 
         function getNextUpcomingSession(data) {
-            if (!data.sessions || data.sessions.length === 0) {
-                return null;
-            }
-            
-            // Filter out the current session and sessions with no drivers
-            const upcomingSessions = data.sessions.filter(session => 
-                session.id !== (data.currentSession?.id) && 
-                session.drivers && 
-                session.drivers.length > 0
-            );
-            
-            // Return the first upcoming session (or null if none)
-            return upcomingSessions.length > 0 ? upcomingSessions[0] : null;
+            if (!data.sessions || data.sessions.length === 0) return null;
+
+            // Filter out the current (active) session and sessions without drivers
+            const upcomingSessions = data.sessions
+                .filter(session => session && session.drivers && session.drivers.length > 0)
+                .filter(session => session.id !== (data.currentSession && data.currentSession.id));
+
+            if (upcomingSessions.length === 0) return null;
+
+            // Prefer explicit createdAt ordering if available, otherwise keep array order
+            upcomingSessions.sort((a, b) => {
+                const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
+                const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
+                return aTime - bTime;
+            });
+
+            return upcomingSessions[0] || null;
         }
 
         function toggleFullscreen() {
@@ -295,6 +310,17 @@
                     `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
             }
         }, 1000);
+
+            // Show a transient paddock flash message
+            function showPaddockFlash() {
+                const flash = document.getElementById('paddockFlash');
+                if (!flash) return;
+                flash.style.display = 'block';
+                clearTimeout(flash._hideTimeout);
+                flash._hideTimeout = setTimeout(() => {
+                    flash.style.display = 'none';
+                }, 8000);
+            }
     </script>
 </body>
 </html>

@@ -469,21 +469,21 @@ input:focus {
                 <h2>Race Mode Control</h2>
                 <p>Current Mode: <span id="currentMode">Danger</span></p>
                 <div class="mode-buttons">
-                    <div class="mode-btn safe" onclick="setRaceMode('Safe')">
+                    <button type="button" class="mode-btn safe" onclick="setRaceMode('Safe')">
                         🟢 Safe
-                    </div>
-                    <div class="mode-btn hazard" onclick="setRaceMode('Hazard')">
+                    </button>
+                    <button type="button" class="mode-btn hazard" onclick="setRaceMode('Hazard')">
                         🟡 Hazard
-                    </div>
-                    <div class="mode-btn danger" onclick="setRaceMode('Danger')">
+                    </button>
+                    <button type="button" class="mode-btn danger" onclick="setRaceMode('Danger')">
                         🔴 Danger
-                    </div>
-                    <div class="mode-btn finish" onclick="setRaceMode('Finish')">
+                    </button>
+                    <button type="button" class="mode-btn finish" onclick="setRaceMode('Finish')">
                         🏁 Finish
-                    </div>
+                    </button>
                 </div>
                 <div style="margin-top: 20px;">
-                    <button class="end-race-btn" onclick="endRace()">End Race</button>
+                    <button class="end-race-btn" onclick="endSession()">End Race</button>
                 </div>
             </div>
 
@@ -492,6 +492,7 @@ input:focus {
                 <div id="sessionsList">
                     <!-- Sessions will be populated here -->
                 </div>
+                <div id="noUpcomingMessage" class="queue-info" style="display:none; margin-top:15px;">No upcoming races scheduled</div>
             </div>
         </div>
     </div>
@@ -530,11 +531,13 @@ input:focus {
             updateRaceInfo(data);
             updateSessionsList(data.sessions, data.currentSession);
             updateRaceMode(data);
+            updateButtonStates(data);
         }
 
         function updateRaceInfo(data) {
             const statusDiv = document.getElementById('currentRaceStatus');
             const timerDiv = document.getElementById('raceTimer');
+            const noUpcomingMessage = document.getElementById('noUpcomingMessage');
             
             if (data.isRaceActive && data.currentSession) {
                 statusDiv.innerHTML = `
@@ -551,6 +554,14 @@ input:focus {
             } else {
                 statusDiv.textContent = 'No active race';
                 timerDiv.textContent = '--:--';
+                // If there are no sessions queued, show a clear message to the safety official
+                if (!data.sessions || data.sessions.length === 0) {
+                    noUpcomingMessage.style.display = 'block';
+                } else {
+                    // There may be sessions but they could all be empty or be the current session
+                    const hasUpcoming = (data.sessions || []).some(s => s && s.drivers && s.drivers.length > 0);
+                    noUpcomingMessage.style.display = hasUpcoming ? 'none' : 'block';
+                }
             }
         }
 
@@ -593,60 +604,67 @@ input:focus {
       </div>
     </div>
     <div>
-      <button class="start-race-btn active-start-btn" onclick="startRace('${nextSession.id}')">Start Race</button>
+            <button class="start-race-btn active-start-btn" onclick="startRace('${nextSession.id}')" disabled>Start Race</button>
     </div>
   `;
   
   container.appendChild(sessionItem);
 
-  // If there are more sessions queued, show a count but don't make them startable
-  if (availableSessions.length > 1) {
-    const queueInfo = document.createElement('div');
-    queueInfo.style.textAlign = 'center';
-    queueInfo.style.marginTop = '20px';
-    queueInfo.style.color = 'rgba(255, 255, 255, 0.6)';
-    queueInfo.style.fontStyle = 'italic';
-    queueInfo.innerHTML = `+ ${availableSessions.length - 1} more session(s) in queue`;
-    container.appendChild(queueInfo);
-  }
+    // Only show the single next session; do not show queue counts or other sessions
 }
 
 
-function updateRaceMode(data) {
-    const currentModeSpan = document.getElementById('currentMode');
-    const raceModeSection = document.getElementById('raceModeSection');
-    
-    currentModeSpan.textContent = data.raceMode;
-    
-    // Show race mode controls only when race is active
-    if (data.isRaceActive) {
-        raceModeSection.style.display = 'block';
-        
-        if (data.raceMode === 'Finish') {
-            // In Finish mode, show only the End Race button (which will now end the session)
-            document.querySelector('.mode-buttons').style.display = 'none';
-            document.querySelector('.end-race-btn').style.display = 'inline-block';
-            document.querySelector('.end-race-btn').textContent = 'End Session';
-        } else {
-            // Show race mode buttons and End Race button for other modes
-            document.querySelector('.mode-buttons').style.display = 'grid';
-            document.querySelector('.end-race-btn').style.display = 'inline-block';
-            document.querySelector('.end-race-btn').textContent = 'End Race';
+        function updateRaceMode(data) {
+            const currentModeSpan = document.getElementById('currentMode');
+            const raceModeSection = document.getElementById('raceModeSection');
             
-            // Update active mode button
-            document.querySelectorAll('.mode-btn').forEach(btn => {
-                btn.classList.remove('active');
-            });
+            currentModeSpan.textContent = data.raceMode;
             
-            const activeBtn = document.querySelector(`.mode-btn.${data.raceMode.toLowerCase()}`);
-            if (activeBtn) {
-                activeBtn.classList.add('active');
+            // Show race mode controls only when race is active
+            if (data.isRaceActive) {
+                raceModeSection.style.display = 'block';
+
+                // Show or hide mode buttons depending on 'Finish' state
+                if (data.raceMode === 'Finish') {
+                    document.querySelector('.mode-buttons').style.display = 'none';
+                    document.querySelector('.end-race-btn').style.display = 'inline-block';
+                    document.querySelector('.end-race-btn').textContent = 'End Session';
+                } else {
+                    document.querySelector('.mode-buttons').style.display = 'grid';
+                    document.querySelector('.end-race-btn').style.display = 'inline-block';
+                    document.querySelector('.end-race-btn').textContent = 'End Race';
+
+                    // Update active mode button classes
+                    document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+                    const activeBtn = document.querySelector(`.mode-btn.${data.raceMode.toLowerCase()}`);
+                    if (activeBtn) activeBtn.classList.add('active');
+                }
+            } else {
+                raceModeSection.style.display = 'none';
             }
         }
-    } else {
-        raceModeSection.style.display = 'none';
-    }
-}
+
+        // Manage enabled/disabled states for buttons based on auth and race state
+        function updateButtonStates(data) {
+            // Start buttons: only enabled when authenticated and no active race
+            const startButtons = document.querySelectorAll('.start-race-btn');
+            startButtons.forEach(btn => {
+                btn.disabled = !authenticated || (data.isRaceActive === true);
+                if (!btn.disabled) btn.textContent = 'Start Race';
+            });
+
+            // Mode buttons: only enabled when authenticated and a race is active
+            const modeButtons = document.querySelectorAll('.mode-btn');
+            modeButtons.forEach(btn => {
+                btn.disabled = !authenticated || !data.isRaceActive;
+            });
+
+            // End race button: enabled when authenticated and a race is active
+            const endBtn = document.querySelector('.end-race-btn');
+            if (endBtn) {
+                endBtn.disabled = !authenticated || !data.isRaceActive;
+            }
+        }
 
        function startRace(sessionId) {
   if (!authenticated) return;
@@ -663,46 +681,10 @@ function updateRaceMode(data) {
 
 
         function setRaceMode(mode) {
-            if (!authenticated) return;
+                    if (!authenticated) return;
             
-            socket.emit('setRaceMode', { mode });
-        }
-
-function updateRaceMode(data) {
-    const currentModeSpan = document.getElementById('currentMode');
-    const raceModeSection = document.getElementById('raceModeSection');
-    
-    currentModeSpan.textContent = data.raceMode;
-    
-    // Show race mode controls only when race is active
-    if (data.isRaceActive) {
-        raceModeSection.style.display = 'block';
-        
-        if (data.raceMode === 'Finish') {
-            // In Finish mode, show only the End Race button (which will now end the session)
-            document.querySelector('.mode-buttons').style.display = 'none';
-            document.querySelector('.end-race-btn').style.display = 'inline-block';
-            document.querySelector('.end-race-btn').textContent = 'End Session';
-        } else {
-            // Show race mode buttons and End Race button for other modes
-            document.querySelector('.mode-buttons').style.display = 'grid';
-            document.querySelector('.end-race-btn').style.display = 'inline-block';
-            document.querySelector('.end-race-btn').textContent = 'End Race';
-            
-            // Update active mode button
-            document.querySelectorAll('.mode-btn').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            
-            const activeBtn = document.querySelector(`.mode-btn.${data.raceMode.toLowerCase()}`);
-            if (activeBtn) {
-                activeBtn.classList.add('active');
-            }
-        }
-    } else {
-        raceModeSection.style.display = 'none';
-    }
-}
+                    socket.emit('setRaceMode', { mode });
+                }
 
 // Add a helper function to show temporary messages
 function showTemporaryMessage(message, duration) {

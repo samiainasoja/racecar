@@ -268,7 +268,7 @@
             <h2>Access Required</h2>
             <p>Please enter the front desk access key:</p>
             <input type="password" id="accessKey" placeholder="Enter access key">
-            <button onclick="authenticate()">Access</button>
+            <button id="authBtn" onclick="authenticate()">Access</button>
             <div id="authError" class="error"></div>
         </div>
 
@@ -301,6 +301,13 @@
         let authenticated = false;
 
         socket.on('authenticated', (data) => {
+            // Re-enable the auth button when we receive a response
+            const authBtn = document.getElementById('authBtn');
+            if (authBtn) {
+                authBtn.disabled = false;
+                authBtn.textContent = 'Access';
+            }
+
             if (data.success) {
                 authenticated = true;
                 document.getElementById('authForm').style.display = 'none';
@@ -322,12 +329,36 @@
 
         function authenticate() {
             const accessKey = document.getElementById('accessKey').value;
-            if (accessKey) {
-                socket.emit('authenticate', {
-                    interface: 'front-desk',
-                    accessKey: accessKey
-                });
+            const authBtn = document.getElementById('authBtn');
+            if (!accessKey) return;
+
+            // Disable the button and show checking state while waiting for server
+            if (authBtn) {
+                authBtn.disabled = true;
+                authBtn.textContent = 'Checking...';
             }
+
+            // Safety fallback: re-enable the button after 5s in case of lost response
+            const fallback = setTimeout(() => {
+                if (authBtn) {
+                    authBtn.disabled = false;
+                    authBtn.textContent = 'Access';
+                }
+                document.getElementById('authError').textContent = 'Authentication timed out. Please try again.';
+            }, 5000);
+
+            // When server responds we'll re-enable and clear the fallback
+            const wrappedHandler = (data) => {
+                clearTimeout(fallback);
+                socket.off('authenticated', wrappedHandler);
+                // let the existing socket.on('authenticated') handler run to update UI
+            };
+            socket.on('authenticated', wrappedHandler);
+
+            socket.emit('authenticate', {
+                interface: 'front-desk',
+                accessKey: accessKey
+            });
         }
 
         function createNewSession() {

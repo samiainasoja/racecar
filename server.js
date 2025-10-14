@@ -275,12 +275,9 @@ io.on('connection', (socket) => {
 
   socket.on('endSession', () => {
   if (!socket.authenticated || socket.interface !== 'race-control') return;
-
-  // Remove the current session from the sessions list when session ends
-  if (raceData.currentSession) {
-    raceData.sessions = raceData.sessions.filter(s => s.id !== raceData.currentSession.id);
-  }
-
+  // When ending a session, do NOT remove it from the sessions list automatically.
+  // Sessions should only be deleted when an explicit deleteSession command is issued by the receptionist.
+  // We simply clear the currentSession pointer and reset race state so the session remains available in the archive.
   raceData.currentSession = null;
   raceData.raceMode = 'Danger';
   raceData.isRaceActive = false;
@@ -302,24 +299,24 @@ io.on('connection', (socket) => {
     const { carNumber } = data;
     const currentTime = Date.now();
 
-    // Increment lap count
+    // Increment lap count (crossing recorded)
     raceData.currentLaps[carNumber] = (raceData.currentLaps[carNumber] || 0) + 1;
 
-    // Calculate actual lap time
-    let lapTime = null;
+    // Calculate lap time only if we have a previous crossing timestamp.
+    // This avoids treating the very first crossing as a full lap time
+    // measured from race start; instead the first crossing initializes
+    // the timer for subsequent lap duration calculations.
     const previousLapTime = raceData.previousLapTimes[carNumber];
-    
     if (previousLapTime) {
-      // Calculate time since previous lap crossing
-      lapTime = currentTime - previousLapTime;
+      const lapTime = currentTime - previousLapTime;
+      // Update fastest lap if this is faster
+      if (!raceData.lapTimes[carNumber] || lapTime < raceData.lapTimes[carNumber]) {
+        raceData.lapTimes[carNumber] = lapTime;
+      }
     } else {
-      // First lap - calculate time since race start
-      lapTime = currentTime - raceData.raceStartTime;
-    }
-
-    // Update fastest lap if this is faster
-    if (!raceData.lapTimes[carNumber] || lapTime < raceData.lapTimes[carNumber]) {
-      raceData.lapTimes[carNumber] = lapTime;
+      // First crossing: do NOT set a lap time yet. The next crossing will
+      // produce the duration between crossings (a true lap time).
+      // (previousLapTimes will be set below)
     }
 
     // Store current time as previous lap time for next calculation

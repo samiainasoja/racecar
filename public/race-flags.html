@@ -6,121 +6,183 @@
     <title>Race Flags - Beachside Racetrack</title>
     <script src="/socket.io/socket.io.js"></script>
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            padding: 0;
-            background: #000;
-            min-height: 100vh;
-            color: white;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-        .fullscreen-btn {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-            z-index: 1000;
-        }
-        .fullscreen-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-        }
-        .back-btn {
-            position: fixed;
-            top: 20px;
-            left: 20px;
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-            text-decoration: none;
-            display: inline-block;
-            transition: background 0.3s ease;
-            z-index: 1000;
-        }
-        .back-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-        }
-        .flag-display {
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.5s ease;
-        }
-        .flag.safe {
-            background: #27ae60;
-        }
-        .flag.hazard {
-            background: #f39c12;
-        }
-        .flag.danger {
-            background: #e74c3c;
-        }
-        .flag.finish {
-            background: 
-                repeating-linear-gradient(
-                    0deg,
-                    transparent 0px,
-                    transparent 40px,
-                    #000 40px,
-                    #000 80px
-                ),
-                repeating-linear-gradient(
-                    90deg,
-                    transparent 0px,
-                    transparent 40px,
-                    #000 40px,
-                    #000 80px
-                ),
-                #fff;
-        }
-        .flag-text {
-            font-size: 8em;
-            font-weight: bold;
-            text-align: center;
-            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
-            animation: pulse 2s infinite;
-        }
-        .flag.safe .flag-text {
-            color: white;
-        }
-        .flag.hazard .flag-text {
-            color: white;
-        }
-        .flag.danger .flag-text {
-            color: white;
-        }
-        .flag.finish .flag-text {
-            color: #000;
-            text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
-        }
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
-        }
-        .no-race {
-            background: #2c3e50;
-            color: white;
-            font-size: 4em;
-            text-align: center;
-        }
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #000;
+    min-height: 100vh;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.fullscreen-btn {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    z-index: 1000;
+}
+.fullscreen-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+.back-btn {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.3s ease;
+    z-index: 1000;
+}
+.back-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+.flag-display {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.5s ease;
+}
+.flag.safe {
+    background: #27ae60;
+}
+.flag.hazard {
+    background: #f39c12;
+}
+.flag.danger {
+    background: #e74c3c;
+}
+.flag.finish {
+    background: 
+        linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%),
+        linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%),
+        #fff;
+    background-size: 100px 100px;
+    background-position: 0 0, 50px 50px;
+}
+.flag-text {
+    font-size: 8em;
+    font-weight: bold;
+    text-align: center;
+    text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+    animation: pulse 2s infinite;
+}
+.flag.safe .flag-text {
+    color: white;
+}
+.flag.hazard .flag-text {
+    color: white;
+}
+.flag.danger .flag-text {
+    color: white;
+}
+.flag.finish .flag-text {
+    color: #000;
+    text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+}
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+.no-race {
+    background: #2c3e50;
+    color: white;
+    font-size: 4em;
+    text-align: center;
+}
+
+/* Enhanced finish flag with better checkered pattern */
+.flag.finish::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+        linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%),
+        linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%);
+    background-size: 100px 100px;
+    background-position: 0 0, 50px 50px;
+    opacity: 0.9;
+}
+
+/* Alternative checkered pattern that works better on some browsers */
+.flag.finish.alternative {
+    background: 
+        conic-gradient(from 90deg at 1px 1px, #000 90deg, #fff 0) 
+        0 0/50px 50px;
+}
+
+/* Responsive adjustments for the checkered pattern */
+@media (max-width: 768px) {
+    .flag.finish {
+        background-size: 60px 60px;
+        background-position: 0 0, 30px 30px;
+    }
+    
+    .flag.finish::before {
+        background-size: 60px 60px;
+        background-position: 0 0, 30px 30px;
+    }
+    
+    .flag-text {
+        font-size: 5em;
+    }
+}
+
+@media (max-width: 480px) {
+    .flag.finish {
+        background-size: 40px 40px;
+        background-position: 0 0, 20px 20px;
+    }
+    
+    .flag.finish::before {
+        background-size: 40px 40px;
+        background-position: 0 0, 20px 20px;
+    }
+    
+    .flag-text {
+        font-size: 3em;
+    }
+}
+
+/* Add a subtle animation to the finish flag for extra visibility */
+@keyframes checkered-pulse {
+    0% { background-size: 100px 100px; }
+    50% { background-size: 110px 110px; }
+    100% { background-size: 100px 100px; }
+}
+
+.flag.finish.animated {
+    animation: checkered-pulse 3s ease-in-out infinite;
+}
+
+/* Ensure the flag display has proper positioning for the pseudo-element */
+.flag-display {
+    position: relative;
+}
     </style>
 </head>
 <body>
@@ -141,36 +203,37 @@
         });
 
         function updateFlagDisplay(data) {
-            const flagDisplay = document.getElementById('flagDisplay');
-            
-            if (data.isRaceActive && data.currentSession) {
-                flagDisplay.className = `flag-display flag ${data.raceMode.toLowerCase()}`;
-                
-                let flagText = '';
-                switch(data.raceMode) {
-                    case 'Safe':
-                        flagText = '🟢 SAFE';
-                        break;
-                    case 'Hazard':
-                        flagText = '🟡 HAZARD';
-                        break;
-                    case 'Danger':
-                        flagText = '🔴 DANGER';
-                        break;
-                    case 'Finish':
-                        flagText = '🏁 FINISH';
-                        break;
-                    default:
-                        flagText = '🔴 DANGER';
-                }
-                
-                flagDisplay.innerHTML = `<div class="flag-text">${flagText}</div>`;
-            } else {
-                flagDisplay.className = 'flag-display no-race';
-                flagDisplay.innerHTML = '<div class="flag-text">🔴 DANGER</div>';
-            }
+    const flagDisplay = document.getElementById('flagDisplay');
+    
+    if (data.isRaceActive && data.currentSession) {
+        flagDisplay.className = `flag-display flag ${data.raceMode.toLowerCase()}`;
+        
+        let flagText = '';
+        switch(data.raceMode) {
+            case 'Safe':
+                flagText = '🟢 SAFE';
+                break;
+            case 'Hazard':
+                flagText = '🟡 HAZARD';
+                break;
+            case 'Danger':
+                flagText = '🔴 DANGER';
+                break;
+            case 'Finish':
+                flagText = '🏁 FINISH';
+                // Ensure the finish flag uses the checkered pattern
+                flagDisplay.classList.add('finish');
+                break;
+            default:
+                flagText = '🔴 DANGER';
         }
-
+        
+        flagDisplay.innerHTML = `<div class="flag-text">${flagText}</div>`;
+    } else {
+        flagDisplay.className = 'flag-display no-race';
+        flagDisplay.innerHTML = '<div class="flag-text">🔴 DANGER</div>';
+    }
+}
         function toggleFullscreen() {
             if (!document.fullscreenElement) {
                 document.documentElement.requestFullscreen();

@@ -197,21 +197,36 @@ io.on('connection', (socket) => {
   });
 
   socket.on('deleteSession', (data) => {
-    if (!socket.authenticated || socket.interface !== 'front-desk') return;
+  if (!socket.authenticated || socket.interface !== 'front-desk') return;
 
-    // Check if this session is currently active (race is running)
-    const isCurrentSession = raceData.currentSession && raceData.currentSession.id === data.sessionId;
-    if (isCurrentSession && raceData.isRaceActive) {
-      socket.emit('error', { 
-        message: 'Cannot delete a session during an active race. Please wait for the race to finish.' 
-      });
-      return;
-    }
+  // Check if this session is currently active (race is running)
+  const isCurrentSession = raceData.currentSession && raceData.currentSession.id === data.sessionId;
+  if (isCurrentSession && raceData.isRaceActive) {
+    socket.emit('error', { 
+      message: 'Cannot delete a session during an active race. Please wait for the race to finish.' 
+    });
+    return;
+  }
 
-    raceData.sessions = raceData.sessions.filter(s => s.id !== data.sessionId);
-    saveData();
-    io.emit('stateUpdate', raceData);
-  });
+  // Also prevent deletion if this is the next upcoming session and a race is active
+  const upcomingSessions = raceData.sessions.filter(session => 
+    session.id !== (raceData.currentSession?.id) && 
+    session.drivers && 
+    session.drivers.length > 0
+  );
+  
+  const isNextUpcomingSession = upcomingSessions.length > 0 && upcomingSessions[0].id === data.sessionId;
+  if (isNextUpcomingSession && raceData.isRaceActive) {
+    socket.emit('error', { 
+      message: 'Cannot delete the next upcoming session during an active race.' 
+    });
+    return;
+  }
+
+  raceData.sessions = raceData.sessions.filter(s => s.id !== data.sessionId);
+  saveData();
+  io.emit('stateUpdate', raceData);
+});
 
   // Race control operations
   socket.on('startRace', (data) => {
@@ -259,20 +274,25 @@ io.on('connection', (socket) => {
   });
 
   socket.on('endSession', () => {
-    if (!socket.authenticated || socket.interface !== 'race-control') return;
+  if (!socket.authenticated || socket.interface !== 'race-control') return;
 
-    raceData.currentSession = null;
-    raceData.raceMode = 'Danger';
-    raceData.isRaceActive = false;
-    raceData.raceStartTime = null;
-    raceData.raceEndTime = null;
-    raceData.lapTimes = {};
-    raceData.currentLaps = {};
-    raceData.previousLapTimes = {};
+  // Remove the current session from the sessions list when session ends
+  if (raceData.currentSession) {
+    raceData.sessions = raceData.sessions.filter(s => s.id !== raceData.currentSession.id);
+  }
 
-    saveData();
-    io.emit('stateUpdate', raceData);
-  });
+  raceData.currentSession = null;
+  raceData.raceMode = 'Danger';
+  raceData.isRaceActive = false;
+  raceData.raceStartTime = null;
+  raceData.raceEndTime = null;
+  raceData.lapTimes = {};
+  raceData.currentLaps = {};
+  raceData.previousLapTimes = {};
+
+  saveData();
+  io.emit('stateUpdate', raceData);
+});
 
   // Lap tracking
   socket.on('recordLap', (data) => {

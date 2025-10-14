@@ -6,199 +6,442 @@
     <title>Race Control - Beachside Racetrack</title>
     <script src="/socket.io/socket.io.js"></script>
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background: linear-gradient(135deg, #8e44ad 0%, #3498db 100%);
-            min-height: 100vh;
-            color: white;
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            position: relative;
-        }
-        .back-btn {
-            position: absolute;
-            top: 0;
-            left: 0;
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-            text-decoration: none;
-            display: inline-block;
-            transition: background 0.3s ease;
-            z-index: 100;
-        }
-        .back-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-        }
-        .auth-form {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 30px;
-            border-radius: 15px;
-            text-align: center;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            margin-bottom: 30px;
-        }
-        .main-content {
-            display: none;
-        }
-        .main-content.authenticated {
-            display: block;
-        }
-        input[type="password"] {
-            padding: 12px;
-            border: none;
-            border-radius: 8px;
-            margin: 10px;
-            font-size: 16px;
-            width: 300px;
-        }
-        button {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 16px;
-            margin: 10px;
-            font-weight: bold;
-        }
-        .error {
-            color: #e74c3c;
-            margin-top: 10px;
-        }
-        .race-info {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        .race-mode {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        .mode-buttons {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-top: 20px;
-        }
-        .mode-btn {
-            padding: 20px;
-            border-radius: 10px;
-            cursor: pointer;
-            text-align: center;
-            font-weight: bold;
-            font-size: 18px;
-            transition: all 0.3s ease;
-        }
-        .mode-btn.safe {
-            background: #27ae60;
-        }
-        .mode-btn.safe:hover {
-            background: #229954;
-        }
-        .mode-btn.hazard {
-            background: #f39c12;
-        }
-        .mode-btn.hazard:hover {
-            background: #e67e22;
-        }
-        .mode-btn.danger {
-            background: #e74c3c;
-        }
-        .mode-btn.danger:hover {
-            background: #c0392b;
-        }
-        .mode-btn.finish {
-            background: #34495e;
-        }
-        .mode-btn.finish:hover {
-            background: #2c3e50;
-        }
-        .mode-btn.active {
-            transform: scale(1.05);
-            box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
-        }
-        .sessions-list {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 20px;
-            border-radius: 10px;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        .session-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px;
-            margin: 10px 0;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
-        }
-        .start-race-btn {
-            background: #27ae60;
-            color: white;
-        }
-        .start-race-btn:hover {
-            background: #229954;
-        }
-        .active-start-btn {
-            background: #27ae60;
-            transform: scale(1.05);
-            box-shadow: 0 0 15px rgba(39, 174, 96, 0.5);
-            font-weight: bold;
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0% { box-shadow: 0 0 15px rgba(39, 174, 96, 0.5); }
-            50% { box-shadow: 0 0 25px rgba(39, 174, 96, 0.8); }
-            100% { box-shadow: 0 0 15px rgba(39, 174, 96, 0.5); }
-        }
-        .end-race-btn {
-            background: #e74c3c;
-            color: white;
-        }
-        .end-race-btn:hover {
-            background: #c0392b;
-        }
-        .end-session-btn {
-            background: #8e44ad;
-            color: white;
-        }
-        .end-session-btn:hover {
-            background: #7d3c98;
-        }
-        .current-race {
-            background: rgba(46, 204, 113, 0.2);
-            border: 2px solid #27ae60;
-        }
-        .timer {
-            font-size: 2em;
-            font-weight: bold;
-            text-align: center;
-            margin: 20px 0;
-        }
-        .drivers-list {
-            margin-top: 15px;
-        }
-        .driver-item {
-            padding: 8px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #8e44ad 0%, #3498db 100%);
+    min-height: 100vh;
+    color: white;
+}
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    position: relative;
+}
+.back-btn {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.3s ease;
+    z-index: 100;
+}
+.back-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+.auth-form {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 30px;
+    border-radius: 15px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    margin-bottom: 30px;
+}
+.main-content {
+    display: none;
+}
+.main-content.authenticated {
+    display: block;
+}
+input[type="password"] {
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    margin: 10px;
+    font-size: 16px;
+    width: 300px;
+}
+button {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 10px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+.error {
+    color: #e74c3c;
+    margin-top: 10px;
+}
+.race-info {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 30px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.race-mode {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 30px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.mode-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+.mode-btn {
+    padding: 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+.mode-btn.safe {
+    background: #27ae60;
+    border-color: #229954;
+}
+.mode-btn.safe:hover:not(:disabled) {
+    background: #229954;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
+}
+.mode-btn.hazard {
+    background: #f39c12;
+    border-color: #e67e22;
+}
+.mode-btn.hazard:hover:not(:disabled) {
+    background: #e67e22;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(243, 156, 18, 0.4);
+}
+.mode-btn.danger {
+    background: #e74c3c;
+    border-color: #c0392b;
+}
+.mode-btn.danger:hover:not(:disabled) {
+    background: #c0392b;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+}
+.mode-btn.finish {
+    background: #34495e;
+    border-color: #2c3e50;
+}
+.mode-btn.finish:hover:not(:disabled) {
+    background: #2c3e50;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(52, 73, 94, 0.4);
+}
+.mode-btn.active {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+}
+.mode-btn:disabled {
+    background: #95a5a6 !important;
+    border-color: #7f8c8d !important;
+    cursor: not-allowed !important;
+    opacity: 0.6;
+    transform: none !important;
+    box-shadow: none !important;
+}
+.sessions-list {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 20px;
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.session-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    margin: 10px 0;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+.session-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+.start-race-btn {
+    background: #27ae60;
+    color: white;
+    border: 2px solid #229954;
+    transition: all 0.3s ease;
+}
+.start-race-btn:hover:not(:disabled) {
+    background: #229954;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
+}
+.start-race-btn:disabled {
+    background: #95a5a6 !important;
+    border-color: #7f8c8d !important;
+    cursor: not-allowed !important;
+    opacity: 0.6;
+    transform: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+}
+.active-start-btn {
+    background: #27ae60;
+    transform: scale(1.05);
+    box-shadow: 0 0 15px rgba(39, 174, 96, 0.5);
+    font-weight: bold;
+    animation: pulse-green 2s infinite;
+    border: 2px solid #229954;
+}
+@keyframes pulse-green {
+    0% { 
+        box-shadow: 0 0 15px rgba(39, 174, 96, 0.5); 
+        transform: scale(1.05);
+    }
+    50% { 
+        box-shadow: 0 0 25px rgba(39, 174, 96, 0.8); 
+        transform: scale(1.08);
+    }
+    100% { 
+        box-shadow: 0 0 15px rgba(39, 174, 96, 0.5); 
+        transform: scale(1.05);
+    }
+}
+.end-race-btn {
+    background: #e74c3c;
+    color: white;
+    border: 2px solid #c0392b;
+    transition: all 0.3s ease;
+}
+.end-race-btn:hover:not(:disabled) {
+    background: #c0392b;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+}
+.end-race-btn:disabled {
+    background: #95a5a6 !important;
+    border-color: #7f8c8d !important;
+    cursor: not-allowed !important;
+    opacity: 0.6;
+    transform: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+}
+.current-race {
+    background: rgba(46, 204, 113, 0.2);
+    border: 2px solid #27ae60;
+}
+.timer {
+    font-size: 2em;
+    font-weight: bold;
+    text-align: center;
+    margin: 20px 0;
+    color: #f39c12;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+.drivers-list {
+    margin-top: 15px;
+}
+.driver-item {
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+.driver-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+    padding-left: 10px;
+}
+.queue-info {
+    text-align: center;
+    margin-top: 20px;
+    color: rgba(255, 255, 255, 0.6);
+    font-style: italic;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 5px;
+    border-left: 3px solid #f39c12;
+}
+
+/* Confirmation state animations */
+@keyframes pulse-red {
+    0% { 
+        transform: scale(1); 
+        box-shadow: 0 0 15px rgba(231, 76, 60, 0.5); 
+    }
+    50% { 
+        transform: scale(1.05); 
+        box-shadow: 0 0 25px rgba(231, 76, 60, 0.8); 
+    }
+    100% { 
+        transform: scale(1); 
+        box-shadow: 0 0 15px rgba(231, 76, 60, 0.5); 
+    }
+}
+
+.confirmation-active {
+    animation: pulse-red 0.5s infinite !important;
+    background: #e74c3c !important;
+    border-color: #c0392b !important;
+}
+
+/* Status indicators */
+.status-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+.status-active {
+    background: #27ae60;
+    box-shadow: 0 0 8px #27ae60;
+}
+.status-inactive {
+    background: #95a5a6;
+}
+.status-warning {
+    background: #f39c12;
+    box-shadow: 0 0 8px #f39c12;
+}
+.status-danger {
+    background: #e74c3c;
+    box-shadow: 0 0 8px #e74c3c;
+}
+
+/* Loading states */
+.loading {
+    position: relative;
+    overflow: hidden;
+}
+.loading::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    animation: loading 1.5s infinite;
+}
+@keyframes loading {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .container {
+        padding: 10px;
+    }
+    
+    .mode-buttons {
+        grid-template-columns: 1fr;
+    }
+    
+    .session-item {
+        flex-direction: column;
+        text-align: center;
+        gap: 15px;
+    }
+    
+    .timer {
+        font-size: 1.5em;
+    }
+    
+    button {
+        width: 100%;
+        margin: 5px 0;
+    }
+}
+
+/* Focus states for accessibility */
+button:focus {
+    outline: 2px solid #f39c12;
+    outline-offset: 2px;
+}
+
+input:focus {
+    outline: 2px solid #3498db;
+    outline-offset: 2px;
+}
+
+/* Success and error message styles */
+.message {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 15px 25px;
+    border-radius: 8px;
+    font-weight: bold;
+    z-index: 10000;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    border: 2px solid;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateX(-50%) translateY(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+    }
+}
+
+.message.success {
+    background: rgba(39, 174, 96, 0.9);
+    color: white;
+    border-color: #27ae60;
+}
+
+.message.error {
+    background: rgba(231, 76, 60, 0.9);
+    color: white;
+    border-color: #e74c3c;
+}
+
+.message.warning {
+    background: rgba(243, 156, 18, 0.9);
+    color: white;
+    border-color: #f39c12;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
     </style>
 </head>
 <body>
@@ -240,7 +483,6 @@
                 </div>
                 <div style="margin-top: 20px;">
                     <button class="end-race-btn" onclick="endRace()">End Race</button>
-                    <button class="end-session-btn" onclick="endSession()">End Session</button>
                 </div>
             </div>
 
@@ -312,92 +554,112 @@
         }
 
         function updateSessionsList(sessions, currentSession) {
-            const container = document.getElementById('sessionsList');
-            container.innerHTML = '';
+  const container = document.getElementById('sessionsList');
+  container.innerHTML = '';
 
-            // Show message if no sessions exist
-            if (!sessions || sessions.length === 0) {
-                container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No upcoming races scheduled</div>';
-                return;
+  // Show message if no sessions exist
+  if (!sessions || sessions.length === 0) {
+    container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No upcoming races scheduled</div>';
+    return;
+  }
+
+  // Filter to show only sessions with drivers that are NOT the current session
+  const availableSessions = sessions.filter(session => 
+    session.id !== (currentSession?.id) && 
+    session.drivers && 
+    session.drivers.length > 0
+  );
+
+  // Show message if no available sessions
+  if (availableSessions.length === 0) {
+    container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No upcoming races scheduled</div>';
+    return;
+  }
+
+  // Create a single active start button for the next available session
+  const nextSession = availableSessions[0];
+  const sessionItem = document.createElement('div');
+  sessionItem.className = 'session-item';
+  
+  sessionItem.innerHTML = `
+    <div>
+      <strong>Session ${nextSession.id.substring(0, 8)}</strong><br>
+      <small>${nextSession.drivers.length} drivers</small>
+      <div class="drivers-list">
+        ${nextSession.drivers.map(driver => 
+          `<div class="driver-item">Car #${driver.carNumber}: ${driver.name}</div>`
+        ).join('')}
+      </div>
+    </div>
+    <div>
+      <button class="start-race-btn active-start-btn" onclick="startRace('${nextSession.id}')">Start Race</button>
+    </div>
+  `;
+  
+  container.appendChild(sessionItem);
+
+  // If there are more sessions queued, show a count but don't make them startable
+  if (availableSessions.length > 1) {
+    const queueInfo = document.createElement('div');
+    queueInfo.style.textAlign = 'center';
+    queueInfo.style.marginTop = '20px';
+    queueInfo.style.color = 'rgba(255, 255, 255, 0.6)';
+    queueInfo.style.fontStyle = 'italic';
+    queueInfo.innerHTML = `+ ${availableSessions.length - 1} more session(s) in queue`;
+    container.appendChild(queueInfo);
+  }
+}
+
+
+function updateRaceMode(data) {
+    const currentModeSpan = document.getElementById('currentMode');
+    const raceModeSection = document.getElementById('raceModeSection');
+    
+    currentModeSpan.textContent = data.raceMode;
+    
+    // Show race mode controls only when race is active
+    if (data.isRaceActive) {
+        raceModeSection.style.display = 'block';
+        
+        if (data.raceMode === 'Finish') {
+            // In Finish mode, show only the End Race button (which will now end the session)
+            document.querySelector('.mode-buttons').style.display = 'none';
+            document.querySelector('.end-race-btn').style.display = 'inline-block';
+            document.querySelector('.end-race-btn').textContent = 'End Session';
+        } else {
+            // Show race mode buttons and End Race button for other modes
+            document.querySelector('.mode-buttons').style.display = 'grid';
+            document.querySelector('.end-race-btn').style.display = 'inline-block';
+            document.querySelector('.end-race-btn').textContent = 'End Race';
+            
+            // Update active mode button
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            const activeBtn = document.querySelector(`.mode-btn.${data.raceMode.toLowerCase()}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active');
             }
-
-            // Filter to show only the next upcoming session (not the current one)
-            const upcomingSessions = sessions.filter(session => 
-                session.id !== (currentSession?.id) && 
-                session.drivers && 
-                session.drivers.length > 0
-            );
-
-            // Show message if no upcoming sessions
-            if (upcomingSessions.length === 0) {
-                container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No upcoming races scheduled</div>';
-                return;
-            }
-
-            // Show only the next upcoming session
-            const nextSession = upcomingSessions[0];
-            const sessionItem = document.createElement('div');
-            sessionItem.className = 'session-item';
-            
-            sessionItem.innerHTML = `
-                <div>
-                    <strong>Session ${nextSession.id.substring(0, 8)}</strong><br>
-                    <small>${nextSession.drivers.length} drivers</small>
-                    <div class="drivers-list">
-                        ${nextSession.drivers.map(driver => 
-                            `<div class="driver-item">Car #${driver.carNumber}: ${driver.name}</div>`
-                        ).join('')}
-                    </div>
-                </div>
-                <div>
-                    <button class="start-race-btn active-start-btn" onclick="startRace('${nextSession.id}')">Start Race</button>
-                </div>
-            `;
-            
-            container.appendChild(sessionItem);
         }
+    } else {
+        raceModeSection.style.display = 'none';
+    }
+}
 
-        function updateRaceMode(data) {
-            const currentModeSpan = document.getElementById('currentMode');
-            const raceModeSection = document.getElementById('raceModeSection');
-            
-            currentModeSpan.textContent = data.raceMode;
-            
-            // Show race mode controls only when race is active
-            if (data.isRaceActive) {
-                raceModeSection.style.display = 'block';
-                
-                if (data.raceMode === 'Finish') {
-                    // Hide race mode buttons in Finish mode, show only End Session button
-                    document.querySelector('.mode-buttons').style.display = 'none';
-                    document.querySelector('.end-race-btn').style.display = 'none';
-                    document.querySelector('.end-session-btn').style.display = 'inline-block';
-                } else {
-                    // Show race mode buttons for other modes
-                    document.querySelector('.mode-buttons').style.display = 'grid';
-                    document.querySelector('.end-race-btn').style.display = 'inline-block';
-                    document.querySelector('.end-session-btn').style.display = 'none';
-                    
-                    // Update active mode button - only the current mode should be visually active
-                    document.querySelectorAll('.mode-btn').forEach(btn => {
-                        btn.classList.remove('active');
-                    });
-                    
-                    const activeBtn = document.querySelector(`.mode-btn.${data.raceMode.toLowerCase()}`);
-                    if (activeBtn) {
-                        activeBtn.classList.add('active');
-                    }
-                }
-            } else {
-                raceModeSection.style.display = 'none';
-            }
-        }
+       function startRace(sessionId) {
+  if (!authenticated) return;
+  
+  // Disable all start buttons immediately to prevent multiple clicks
+  const startButtons = document.querySelectorAll('.start-race-btn');
+  startButtons.forEach(btn => {
+    btn.disabled = true;
+    btn.textContent = 'Starting...';
+  });
+  
+  socket.emit('startRace', { sessionId });
+}
 
-        function startRace(sessionId) {
-            if (!authenticated) return;
-            
-            socket.emit('startRace', { sessionId });
-        }
 
         function setRaceMode(mode) {
             if (!authenticated) return;
@@ -405,30 +667,81 @@
             socket.emit('setRaceMode', { mode });
         }
 
-        let endRaceConfirmationCount = 0;
-        let endRaceTimeout = null;
-
-        function endRace() {
-            if (!authenticated) return;
+function updateRaceMode(data) {
+    const currentModeSpan = document.getElementById('currentMode');
+    const raceModeSection = document.getElementById('raceModeSection');
+    
+    currentModeSpan.textContent = data.raceMode;
+    
+    // Show race mode controls only when race is active
+    if (data.isRaceActive) {
+        raceModeSection.style.display = 'block';
+        
+        if (data.raceMode === 'Finish') {
+            // In Finish mode, show only the End Race button (which will now end the session)
+            document.querySelector('.mode-buttons').style.display = 'none';
+            document.querySelector('.end-race-btn').style.display = 'inline-block';
+            document.querySelector('.end-race-btn').textContent = 'End Session';
+        } else {
+            // Show race mode buttons and End Race button for other modes
+            document.querySelector('.mode-buttons').style.display = 'grid';
+            document.querySelector('.end-race-btn').style.display = 'inline-block';
+            document.querySelector('.end-race-btn').textContent = 'End Race';
             
-            endRaceConfirmationCount++;
+            // Update active mode button
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
             
-            if (endRaceConfirmationCount === 1) {
-                // First press - show warning
-                alert('⚠️ SAFETY WARNING: Press End Race again within 5 seconds to confirm race termination');
-                
-                // Set timeout to reset confirmation count
-                endRaceTimeout = setTimeout(() => {
-                    endRaceConfirmationCount = 0;
-                }, 5000);
-                
-            } else if (endRaceConfirmationCount === 2) {
-                // Second press - actually end the race
-                clearTimeout(endRaceTimeout);
-                endRaceConfirmationCount = 0;
-                socket.emit('endRace');
+            const activeBtn = document.querySelector(`.mode-btn.${data.raceMode.toLowerCase()}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active');
             }
         }
+    } else {
+        raceModeSection.style.display = 'none';
+    }
+}
+
+// Add a helper function to show temporary messages
+function showTemporaryMessage(message, duration) {
+  const messageDiv = document.createElement('div');
+  messageDiv.style.cssText = `
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(231, 76, 60, 0.9);
+    color: white;
+    padding: 20px 30px;
+    border-radius: 10px;
+    font-weight: bold;
+    z-index: 10000;
+    text-align: center;
+  `;
+  messageDiv.textContent = message;
+  document.body.appendChild(messageDiv);
+  
+  setTimeout(() => {
+    document.body.removeChild(messageDiv);
+  }, duration);
+}
+
+// Update the socket event handlers to handle button states
+socket.on('stateUpdate', (data) => {
+  currentState = data;
+  updateInterface(data);
+});
+
+socket.on('error', (data) => {
+  // Re-enable start buttons on error
+  const startButtons = document.querySelectorAll('.start-race-btn');
+  startButtons.forEach(btn => {
+    btn.disabled = false;
+    btn.textContent = 'Start Race';
+  });
+  showTemporaryMessage(data.message, 3000);
+});
 
         function endSession() {
             if (!authenticated) return;

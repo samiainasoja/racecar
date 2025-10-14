@@ -21,6 +21,16 @@
         }
       ],
       "createdAt": "2025-09-21T15:47:44.419Z"
+    },
+    {
+      "id": "cf8dc0a3-1bf4-4968-bdcf-2080a6572966",
+      "drivers": [],
+      "createdAt": "2025-10-14T15:25:34.567Z"
+    },
+    {
+      "id": "d0e69cc8-b13f-46fe-84fb-3d52168d941d",
+      "drivers": [],
+      "createdAt": "2025-10-14T15:25:40.915Z"
     }
   ],
   "currentSession": {
@@ -60,5 +70,6 @@
     "3": 2,
     "4": 37
   },
+  "previousLapTimes": {},
   "isRaceActive": true
 }

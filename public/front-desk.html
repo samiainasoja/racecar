@@ -378,54 +378,71 @@
   });
 }
 
- function updateSessionsList(sessions, currentSession) {
-  const container = document.getElementById('sessionsList');
-  container.innerHTML = '';
+                function updateSessionsList(sessions, currentSession) {
+                        const container = document.getElementById('sessionsList');
 
-  // Filter out the current session from the "All Race Sessions" list
-  const displaySessions = sessions.filter(session => 
-    session.id !== (currentSession?.id)
-  );
+                        // Preserve any in-progress input values so typing isn't lost when the UI re-renders
+                        const preservedInputs = {};
+                        container.querySelectorAll('input[id]').forEach(inp => {
+                                preservedInputs[inp.id] = inp.value;
+                        });
 
-  if (displaySessions.length === 0) {
-    container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No race sessions available</div>';
-    return;
-  }
+                        // Rebuild the list
+                        container.innerHTML = '';
 
-  displaySessions.forEach(session => {
-    const sessionCard = document.createElement('div');
-    const isCurrentSession = currentSession && session.id === currentSession.id;
-    sessionCard.className = `session-card ${isCurrentSession ? 'current-session' : ''}`;
-    
-    const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
-    
-    const editingDisabled = isCurrentSession;
-    const editingDisabledText = editingDisabled ? ' (Editing disabled during race)' : '';
-    
-    sessionCard.innerHTML = `
-      <div class="session-header">
-        <h3>Session ${session.id.substring(0, 8)}${statusText}</h3>
-        <button class="delete-btn" onclick="deleteSession('${session.id}')" ${editingDisabled ? 'disabled' : ''}>Delete</button>
-      </div>
-      <div class="drivers-list" id="drivers-${session.id}">
-        ${session.drivers.map(driver => `
-          <div class="driver-item">
-            <span>Car #${driver.carNumber}: ${driver.name}</span>
-            <button class="delete-btn" onclick="removeDriver('${session.id}', '${driver.name}')" ${editingDisabled ? 'disabled' : ''}>Remove</button>
-          </div>
-        `).join('')}
-      </div>
-      <div class="add-driver ${editingDisabled ? 'disabled' : ''}">
-        <input type="text" id="driverName-${session.id}" placeholder="Driver name" ${editingDisabled ? 'disabled' : ''}>
-        <input type="number" id="carNumber-${session.id}" placeholder="Car #" min="1" max="8" ${editingDisabled ? 'disabled' : ''}>
-        <button onclick="addDriver('${session.id}')" ${editingDisabled ? 'disabled' : ''}>Add Driver</button>
-        ${editingDisabled ? '<div class="editing-disabled-notice">Driver editing is disabled during active races</div>' : ''}
-      </div>
-    `;
-    
-    container.appendChild(sessionCard);
-  });
-}
+                        // Filter out the current session from the "All Race Sessions" list
+                        const displaySessions = sessions.filter(session =>
+                                session.id !== (currentSession?.id)
+                        );
+
+                        if (displaySessions.length === 0) {
+                                container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No race sessions available</div>';
+                                return;
+                        }
+
+                        displaySessions.forEach(session => {
+                                const sessionCard = document.createElement('div');
+                                const isCurrentSession = currentSession && session.id === currentSession.id;
+                                sessionCard.className = `session-card ${isCurrentSession ? 'current-session' : ''}`;
+
+                                const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
+
+                                const editingDisabled = isCurrentSession;
+
+                                sessionCard.innerHTML = `
+                                        <div class="session-header">
+                                                <h3>Session ${session.id.substring(0, 8)}${statusText}</h3>
+                                                <button class="delete-btn" onclick="deleteSession('${session.id}')" ${editingDisabled ? 'disabled' : ''}>Delete</button>
+                                        </div>
+                                        <div class="drivers-list" id="drivers-${session.id}">
+                                                ${session.drivers.map(driver => `
+                                                        <div class="driver-item">
+                                                                <span>Car #${driver.carNumber}: ${driver.name}</span>
+                                                                <button class="delete-btn" onclick="removeDriver('${session.id}', '${driver.name}')" ${editingDisabled ? 'disabled' : ''}>Remove</button>
+                                                        </div>
+                                                `).join('')}
+                                        </div>
+                                        <div class="add-driver ${editingDisabled ? 'disabled' : ''}">
+                                                <input type="text" id="driverName-${session.id}" placeholder="Driver name" ${editingDisabled ? 'disabled' : ''}>
+                                                <input type="number" id="carNumber-${session.id}" placeholder="Car #" min="1" max="8" ${editingDisabled ? 'disabled' : ''}>
+                                                <button onclick="addDriver('${session.id}')" ${editingDisabled ? 'disabled' : ''}>Add Driver</button>
+                                                ${editingDisabled ? '<div class="editing-disabled-notice">Driver editing is disabled during active races</div>' : ''}
+                                        </div>
+                                `;
+
+                                container.appendChild(sessionCard);
+                        });
+
+                        // Restore any preserved input values
+                        Object.keys(preservedInputs).forEach(id => {
+                                try {
+                                        const el = document.getElementById(id);
+                                        if (el) el.value = preservedInputs[id];
+                                } catch (e) {
+                                        // ignore restore errors
+                                }
+                        });
+                }
 
         function addDriver(sessionId) {
             if (!authenticated) return;

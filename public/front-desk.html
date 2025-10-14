@@ -383,8 +383,23 @@
 
                         // Preserve any in-progress input values so typing isn't lost when the UI re-renders
                         const preservedInputs = {};
+                        // Also preserve which input is focused and its caret/selection so we can restore focus
+                        let focusedId = null;
+                        let selStart = null;
+                        let selEnd = null;
+                        try {
+                            const active = document.activeElement;
+                            if (active && active.id) {
+                                focusedId = active.id;
+                                // selectionStart/End may throw on non-text inputs
+                                selStart = typeof active.selectionStart === 'number' ? active.selectionStart : null;
+                                selEnd = typeof active.selectionEnd === 'number' ? active.selectionEnd : null;
+                            }
+                        } catch (e) {
+                            // ignore
+                        }
                         container.querySelectorAll('input[id]').forEach(inp => {
-                                preservedInputs[inp.id] = inp.value;
+                            preservedInputs[inp.id] = inp.value;
                         });
 
                         // Rebuild the list
@@ -438,13 +453,28 @@
 
                         // Restore any preserved input values
                         Object.keys(preservedInputs).forEach(id => {
-                                try {
-                                        const el = document.getElementById(id);
-                                        if (el) el.value = preservedInputs[id];
-                                } catch (e) {
-                                        // ignore restore errors
-                                }
+                            try {
+                                const el = document.getElementById(id);
+                                if (el) el.value = preservedInputs[id];
+                            } catch (e) {
+                                // ignore restore errors
+                            }
                         });
+
+                        // Restore focus and caret position if possible
+                        if (focusedId) {
+                            try {
+                                const toFocus = document.getElementById(focusedId);
+                                if (toFocus) {
+                                    toFocus.focus();
+                                    if (typeof selStart === 'number' && typeof selEnd === 'number' && typeof toFocus.setSelectionRange === 'function') {
+                                        try { toFocus.setSelectionRange(selStart, selEnd); } catch (e) { /* ignore */ }
+                                    }
+                                }
+                            } catch (e) {
+                                // ignore focus restore errors
+                            }
+                        }
                 }
 
         function addDriver(sessionId) {

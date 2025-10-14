@@ -177,6 +177,13 @@
             justify-content: space-between;
             align-items: center;
         }
+        .race-card.current-race {
+            background: rgba(243, 156, 18, 0.2);
+            border: 2px solid #f39c12;
+        }
+        .race-card.current-race h4 {
+            color: #f39c12;
+        }
         .race-info {
             flex: 1;
         }
@@ -330,9 +337,8 @@
             const container = document.getElementById('upcomingRacesList');
             container.innerHTML = '';
 
-            // Filter out the current session and sessions with no drivers
+            // Filter out sessions with no drivers (but keep current session visible)
             const upcomingSessions = sessions.filter(session => 
-                session.id !== (currentSession?.id) && 
                 session.drivers && 
                 session.drivers.length > 0
             );
@@ -344,21 +350,26 @@
 
             upcomingSessions.forEach(session => {
                 const raceCard = document.createElement('div');
-                raceCard.className = 'race-card';
+                const isCurrentSession = currentSession && session.id === currentSession.id;
+                raceCard.className = `race-card ${isCurrentSession ? 'current-race' : ''}`;
                 
                 const driversList = session.drivers.map(driver => 
                     `Car #${driver.carNumber}: ${driver.name}`
                 ).join(', ');
                 
+                const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
+                const startButtonText = isCurrentSession ? 'Race Active' : 'Start Race';
+                const startButtonDisabled = isCurrentSession ? 'disabled' : '';
+                
                 raceCard.innerHTML = `
                     <div class="race-info">
-                        <h4>Race Session ${session.id.substring(0, 8)}</h4>
+                        <h4>Race Session ${session.id.substring(0, 8)}${statusText}</h4>
                         <div class="race-drivers">${driversList}</div>
                         <div class="race-drivers">${session.drivers.length} driver(s) registered</div>
                     </div>
                     <div class="race-actions">
-                        <button class="start-race-btn" onclick="startRace('${session.id}')">Start Race</button>
-                        <button class="delete-btn" onclick="deleteSession('${session.id}')">Delete</button>
+                        <button class="start-race-btn" onclick="startRace('${session.id}')" ${startButtonDisabled}>${startButtonText}</button>
+                        <button class="delete-btn" onclick="deleteSession('${session.id}')" ${startButtonDisabled}>Delete</button>
                     </div>
                 `;
                 

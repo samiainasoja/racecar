@@ -45,6 +45,7 @@ let raceData = {
   raceEndTime: null,
   lapTimes: {},
   currentLaps: {},
+  previousLapTimes: {}, // Track previous lap crossing times
   isRaceActive: false
 };
 
@@ -225,11 +226,13 @@ io.on('connection', (socket) => {
       raceData.isRaceActive = true;
       raceData.lapTimes = {};
       raceData.currentLaps = {};
+      raceData.previousLapTimes = {};
 
       // Initialize lap tracking for each driver
       session.drivers.forEach((driver, index) => {
         raceData.lapTimes[driver.carNumber] = null;
         raceData.currentLaps[driver.carNumber] = 0;
+        raceData.previousLapTimes[driver.carNumber] = null;
       });
 
       saveData();
@@ -265,6 +268,7 @@ io.on('connection', (socket) => {
     raceData.raceEndTime = null;
     raceData.lapTimes = {};
     raceData.currentLaps = {};
+    raceData.previousLapTimes = {};
 
     saveData();
     io.emit('stateUpdate', raceData);
@@ -277,18 +281,29 @@ io.on('connection', (socket) => {
 
     const { carNumber } = data;
     const currentTime = Date.now();
-    const raceTime = currentTime - raceData.raceStartTime;
 
     // Increment lap count
     raceData.currentLaps[carNumber] = (raceData.currentLaps[carNumber] || 0) + 1;
 
-    // Calculate lap time (simplified - in real system would track previous lap time)
-    const lapTime = raceTime / raceData.currentLaps[carNumber];
+    // Calculate actual lap time
+    let lapTime = null;
+    const previousLapTime = raceData.previousLapTimes[carNumber];
+    
+    if (previousLapTime) {
+      // Calculate time since previous lap crossing
+      lapTime = currentTime - previousLapTime;
+    } else {
+      // First lap - calculate time since race start
+      lapTime = currentTime - raceData.raceStartTime;
+    }
 
     // Update fastest lap if this is faster
     if (!raceData.lapTimes[carNumber] || lapTime < raceData.lapTimes[carNumber]) {
       raceData.lapTimes[carNumber] = lapTime;
     }
+
+    // Store current time as previous lap time for next calculation
+    raceData.previousLapTimes[carNumber] = currentTime;
 
     saveData();
     io.emit('stateUpdate', raceData);

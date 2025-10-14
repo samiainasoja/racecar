@@ -75,6 +75,14 @@
             background: rgba(52, 152, 219, 0.2);
             border: 2px solid #3498db;
         }
+        .race-status.current-race {
+            background: rgba(46, 204, 113, 0.2);
+            border: 2px solid #27ae60;
+        }
+        .race-status.next-race {
+            background: rgba(52, 152, 219, 0.2);
+            border: 2px solid #3498db;
+        }
         .race-mode {
             font-size: 1.5em;
             margin: 10px 0;
@@ -197,15 +205,24 @@
             const paddockMessage = document.getElementById('paddockMessage');
             const raceStatus = document.getElementById('raceStatus');
             
-            if (data.isRaceActive && data.currentSession) {
-                // Current race is active
+            // Always show the next upcoming race (not the current one)
+            const nextSession = getNextUpcomingSession(data);
+            
+            if (nextSession) {
                 statusText.innerHTML = `
-                    <strong>Current Race:</strong> Session ${data.currentSession.id.substring(0, 8)}<br>
-                    <strong>Drivers:</strong> ${data.currentSession.drivers.length}
+                    <strong>Next Race:</strong> Session ${nextSession.id.substring(0, 8)}<br>
+                    <strong>Drivers:</strong> ${nextSession.drivers.length}
                 `;
-                
-                raceStatus.className = 'race-status current-race';
-                
+                raceStatus.className = 'race-status next-race';
+                paddockMessage.style.display = 'block';
+            } else {
+                statusText.textContent = 'No upcoming race';
+                raceStatus.className = 'race-status';
+                paddockMessage.style.display = 'none';
+            }
+            
+            // Show race timer and mode only if there's an active race
+            if (data.isRaceActive && data.currentSession) {
                 if (data.raceEndTime) {
                     const remaining = Math.max(0, data.raceEndTime - Date.now());
                     const minutes = Math.floor(remaining / 60000);
@@ -215,30 +232,7 @@
                 
                 raceMode.textContent = data.raceMode;
                 raceMode.className = `race-mode ${data.raceMode.toLowerCase()}`;
-                
-                // Show paddock message if race is starting
-                if (data.raceMode === 'Safe' || data.raceMode === 'Hazard') {
-                    paddockMessage.style.display = 'block';
-                } else {
-                    paddockMessage.style.display = 'none';
-                }
             } else {
-                // No active race - show next upcoming race
-                const nextSession = getNextUpcomingSession(data);
-                
-                if (nextSession) {
-                    statusText.innerHTML = `
-                        <strong>Next Race:</strong> Session ${nextSession.id.substring(0, 8)}<br>
-                        <strong>Drivers:</strong> ${nextSession.drivers.length}
-                    `;
-                    raceStatus.className = 'race-status next-race';
-                    paddockMessage.style.display = 'block';
-                } else {
-                    statusText.textContent = 'No upcoming race';
-                    raceStatus.className = 'race-status';
-                    paddockMessage.style.display = 'none';
-                }
-                
                 raceTimer.textContent = '--:--';
                 raceMode.textContent = 'Danger';
                 raceMode.className = 'race-mode danger';
@@ -248,15 +242,8 @@
         function updateDriversList(data) {
             const driversList = document.getElementById('driversList');
             
-            let sessionToShow = null;
-            
-            if (data.isRaceActive && data.currentSession) {
-                // Show current race drivers
-                sessionToShow = data.currentSession;
-            } else {
-                // Show next upcoming race drivers
-                sessionToShow = getNextUpcomingSession(data);
-            }
+            // Always show the next upcoming race drivers (not current race drivers)
+            const sessionToShow = getNextUpcomingSession(data);
             
             if (sessionToShow && sessionToShow.drivers.length > 0) {
                 driversList.innerHTML = `

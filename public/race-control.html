@@ -156,6 +156,18 @@
         .start-race-btn:hover {
             background: #229954;
         }
+        .active-start-btn {
+            background: #27ae60;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(39, 174, 96, 0.5);
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 15px rgba(39, 174, 96, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(39, 174, 96, 0.8); }
+            100% { box-shadow: 0 0 15px rgba(39, 174, 96, 0.5); }
+        }
         .end-race-btn {
             background: #e74c3c;
             color: white;
@@ -303,34 +315,46 @@
             const container = document.getElementById('sessionsList');
             container.innerHTML = '';
 
-            sessions.forEach(session => {
-                const sessionItem = document.createElement('div');
-                sessionItem.className = 'session-item';
-                
-                if (currentSession && currentSession.id === session.id) {
-                    sessionItem.classList.add('current-race');
-                }
-                
-                sessionItem.innerHTML = `
-                    <div>
-                        <strong>Session ${session.id.substring(0, 8)}</strong><br>
-                        <small>${session.drivers.length} drivers</small>
-                        <div class="drivers-list">
-                            ${session.drivers.map(driver => 
-                                `<div class="driver-item">Car #${driver.carNumber}: ${driver.name}</div>`
-                            ).join('')}
-                        </div>
+            // Show message if no sessions exist
+            if (!sessions || sessions.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No upcoming races scheduled</div>';
+                return;
+            }
+
+            // Filter to show only the next upcoming session (not the current one)
+            const upcomingSessions = sessions.filter(session => 
+                session.id !== (currentSession?.id) && 
+                session.drivers && 
+                session.drivers.length > 0
+            );
+
+            // Show message if no upcoming sessions
+            if (upcomingSessions.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No upcoming races scheduled</div>';
+                return;
+            }
+
+            // Show only the next upcoming session
+            const nextSession = upcomingSessions[0];
+            const sessionItem = document.createElement('div');
+            sessionItem.className = 'session-item';
+            
+            sessionItem.innerHTML = `
+                <div>
+                    <strong>Session ${nextSession.id.substring(0, 8)}</strong><br>
+                    <small>${nextSession.drivers.length} drivers</small>
+                    <div class="drivers-list">
+                        ${nextSession.drivers.map(driver => 
+                            `<div class="driver-item">Car #${driver.carNumber}: ${driver.name}</div>`
+                        ).join('')}
                     </div>
-                    <div>
-                        ${(!currentSession || currentSession.id !== session.id) ? 
-                            `<button class="start-race-btn" onclick="startRace('${session.id}')">Start Race</button>` :
-                            '<strong>Current Race</strong>'
-                        }
-                    </div>
-                `;
-                
-                container.appendChild(sessionItem);
-            });
+                </div>
+                <div>
+                    <button class="start-race-btn active-start-btn" onclick="startRace('${nextSession.id}')">Start Race</button>
+                </div>
+            `;
+            
+            container.appendChild(sessionItem);
         }
 
         function updateRaceMode(data) {
@@ -343,14 +367,26 @@
             if (data.isRaceActive) {
                 raceModeSection.style.display = 'block';
                 
-                // Update active mode button
-                document.querySelectorAll('.mode-btn').forEach(btn => {
-                    btn.classList.remove('active');
-                });
-                
-                const activeBtn = document.querySelector(`.mode-btn.${data.raceMode.toLowerCase()}`);
-                if (activeBtn) {
-                    activeBtn.classList.add('active');
+                if (data.raceMode === 'Finish') {
+                    // Hide race mode buttons in Finish mode, show only End Session button
+                    document.querySelector('.mode-buttons').style.display = 'none';
+                    document.querySelector('.end-race-btn').style.display = 'none';
+                    document.querySelector('.end-session-btn').style.display = 'inline-block';
+                } else {
+                    // Show race mode buttons for other modes
+                    document.querySelector('.mode-buttons').style.display = 'grid';
+                    document.querySelector('.end-race-btn').style.display = 'inline-block';
+                    document.querySelector('.end-session-btn').style.display = 'none';
+                    
+                    // Update active mode button - only the current mode should be visually active
+                    document.querySelectorAll('.mode-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    const activeBtn = document.querySelector(`.mode-btn.${data.raceMode.toLowerCase()}`);
+                    if (activeBtn) {
+                        activeBtn.classList.add('active');
+                    }
                 }
             } else {
                 raceModeSection.style.display = 'none';
@@ -369,10 +405,27 @@
             socket.emit('setRaceMode', { mode });
         }
 
+        let endRaceConfirmationCount = 0;
+        let endRaceTimeout = null;
+
         function endRace() {
             if (!authenticated) return;
             
-            if (confirm('Are you sure you want to end the current race?')) {
+            endRaceConfirmationCount++;
+            
+            if (endRaceConfirmationCount === 1) {
+                // First press - show warning
+                alert('⚠️ SAFETY WARNING: Press End Race again within 5 seconds to confirm race termination');
+                
+                // Set timeout to reset confirmation count
+                endRaceTimeout = setTimeout(() => {
+                    endRaceConfirmationCount = 0;
+                }, 5000);
+                
+            } else if (endRaceConfirmationCount === 2) {
+                // Second press - actually end the race
+                clearTimeout(endRaceTimeout);
+                endRaceConfirmationCount = 0;
                 socket.emit('endRace');
             }
         }

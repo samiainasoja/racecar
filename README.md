@@ -5,12 +5,14 @@ A real-time racetrack information system for Beachside Racetrack that manages ra
 ## Features
 
 ### Employee Interfaces (Password Protected)
+
 - **Front Desk** (`/front-desk`) - Configure race sessions and manage drivers
 - **Race Control** (`/race-control`) - Control race modes and manage race flow
 - **Lap-line Tracker** (`/lap-line-tracker`) - Record lap times as cars cross the line
 
 ### Public Displays
-- **Leader Board** (`/leader-board`) - Real-time race results and lap times
+
+- **Leader Board** (`/leader-board`) -Real-time race results and lap times
 - **Next Race** (`/next-race`) - Upcoming race information for drivers
 - **Race Countdown** (`/race-countdown`) - Live race timer and countdown
 - **Race Flags** (`/race-flags`) - Current race status and safety flags
@@ -25,34 +27,54 @@ A real-time racetrack information system for Beachside Racetrack that manages ra
 ## Installation & Setup
 
 ### Prerequisites
+
 - Node.js (v14 or higher)
 - npm
 
 ### Environment Variables
+
 Before starting the server, you must set the following environment variables for access keys:
 
+```bash
 export RECEPTIONIST_KEY=your_receptionist_key_here
 export OBSERVER_KEY=your_observer_key_here
 export SAFETY_KEY=your_safety_key_here
+```
 
 ### Installation
+
 1. Clone the repository:
+
+```bash
 git clone https://gitea.kood.tech/johansebastianrodriguez/racetrack.git
 cd racetrack
+```
 
 2. Install dependencies:
+
+```bash
 npm install
+```
 
 3. Set environment variables:
+
+```bash
 export RECEPTIONIST_KEY=8ded6076
 export OBSERVER_KEY=662e0f6c
 export SAFETY_KEY=a2d393bc
+```
 
 4. Start the server:
+
+```bash
 npm start
+```
 
 For development (1-minute races instead of 10-minute):
+
+```bash
 npm run dev
+```
 
 The server will start on port 3000 by default.
 
@@ -63,6 +85,7 @@ The server will start on port 3000 by default.
 **Access**: Navigate to `/front-desk` and enter the receptionist access key.
 
 **Features**:
+
 - Create new race sessions
 - View upcoming races in dedicated section
 - Add/remove drivers to sessions
@@ -73,6 +96,7 @@ The server will start on port 3000 by default.
 - Driver editing protection during active races
 
 **How to use**:
+
 1. Enter the receptionist access key (`8ded6076`)
 2. Click "Create Session" to create a new race
 3. Add drivers by entering their name and car number (1-8)
@@ -81,6 +105,7 @@ The server will start on port 3000 by default.
 6. Start races using the "Start Race" button in upcoming races section
 
 **Important Notes**:
+
 - Driver names must be unique across all sessions
 - Driver editing is disabled during active races
 - Sessions remain visible in "All Race Sessions" when started
@@ -90,6 +115,7 @@ The server will start on port 3000 by default.
 **Access**: Navigate to `/race-control` and enter the safety official access key (`a2d393bc`).
 
 **Features**:
+
 - Start races from available sessions
 - Control race modes (Safe, Hazard, Danger, Finish)
 - End races and sessions
@@ -229,6 +255,7 @@ Data persists across server restarts, allowing the system to maintain state.
 ## Development
 
 ### Project Structure
+```
 racetrack/
 ├── server.js              # Main server file
 ├── package.json           # Dependencies and scripts
@@ -243,6 +270,7 @@ racetrack/
     ├── next-race.html    # Next race display
     ├── race-countdown.html # Countdown display
     └── race-flags.html   # Flag display
+```
 
 ### Adding Features
 - All real-time communication uses Socket.IO (no API calls or polling)
@@ -277,12 +305,15 @@ MIT License - See LICENSE file for details.
 ### 🚀 Quick Start for Reviewers
 
 **Option 1: Automated Setup**
+```bash
 git clone <repository-url>
 cd racetrack
 npm run setup    # Runs setup.sh automatically
 npm run demo     # Starts in development mode
+```
 
 **Option 2: Manual Setup**
+```bash
 git clone <repository-url>
 cd racetrack
 npm install
@@ -290,10 +321,13 @@ export RECEPTIONIST_KEY=8ded6076
 export OBSERVER_KEY=662e0f6c
 export SAFETY_KEY=a2d393bc
 npm run dev      # 1-minute races for faster testing
+```
 
 **Option 3: Load Sample Data**
+```bash
 npm run load-sample    # Loads pre-configured test data
 npm run demo          # Start with sample races ready
+```
 
 ### 📋 Testing Resources
 
@@ -305,17 +339,23 @@ npm run demo          # Start with sample races ready
 ### Quick Start for Reviewers
 
 1. **Clone and Setup**:
+```bash
 git clone <repository-url>
 cd racetrack
 npm install
+```
 
 2. **Set Environment Variables** (Required):
+```bash
 export RECEPTIONIST_KEY=8ded6076
 export OBSERVER_KEY=662e0f6c
 export SAFETY_KEY=a2d393bc
+```
 
 3. **Start in Development Mode** (1-minute races for faster testing):
+```bash
 npm run dev
+```
 
 4. **Open Multiple Browser Tabs**:
    - `http://localhost:3000/front-desk` (Receptionist)
@@ -405,6 +445,7 @@ npm run dev
 ### 🐛 Common Issues & Solutions
 
 #### **Server Won't Start**
+```bash
 # Check if environment variables are set
 echo $RECEPTIONIST_KEY
 echo $OBSERVER_KEY  
@@ -414,6 +455,7 @@ echo $SAFETY_KEY
 export RECEPTIONIST_KEY=8ded6076
 export OBSERVER_KEY=662e0f6c
 export SAFETY_KEY=a2d393bc
+```
 
 #### **Interfaces Not Updating**
 - Check browser console for errors

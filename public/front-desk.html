@@ -318,6 +318,8 @@
         });
 
         socket.on('stateUpdate', (data) => {
+            // Keep the latest race state globally accessible for editing rules
+            window.currentRaceData = data;
             currentSessionsData = data.sessions;
             updateSessionsList(data.sessions, data.currentSession);
             updateUpcomingRaces(data.sessions, data.currentSession);
@@ -443,10 +445,8 @@
                         // Rebuild the list
                         container.innerHTML = '';
 
-                        // Filter out the current session from the "All Race Sessions" list
-                        const displaySessions = sessions.filter(session =>
-                                session.id !== (currentSession?.id)
-                        );
+            // Show all sessions (including the current one) so reception can still view the session while it's active
+            const displaySessions = sessions.slice();
 
                         if (displaySessions.length === 0) {
                                 container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No race sessions available</div>';
@@ -461,7 +461,10 @@
                                 const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
 
                                 const forceEdit = (typeof window !== 'undefined') && (new URLSearchParams(window.location.search).get('forceEdit') === '1');
-                                const editingDisabled = isCurrentSession && !forceEdit;
+                                // Editing should be disabled only when this is the current session AND the race is actively running (not pre-start Safe)
+                                const sessionIsActive = (typeof window !== 'undefined') && (window.currentRaceData && window.currentRaceData.currentSession && window.currentRaceData.isRaceActive);
+                                // We will receive race state via socket and set window.currentRaceData in the global scope
+                                const editingDisabled = isCurrentSession && sessionIsActive && (window.currentRaceData?.raceMode !== 'Safe') && !forceEdit;
                                 // Debug: log whether inputs are disabled for this session
                                 console.debug('updateSessionsList - session', session.id, 'isCurrentSession', isCurrentSession, 'editingDisabled', editingDisabled);
 
@@ -471,12 +474,15 @@
                                                 <button class="delete-btn" onclick="deleteSession('${session.id}')" ${editingDisabled ? 'disabled' : ''}>Delete</button>
                                         </div>
                                         <div class="drivers-list" id="drivers-${session.id}">
-                                                ${session.drivers.map(driver => `
-                                                        <div class="driver-item">
-                                                                <span>Car #${driver.carNumber}: ${driver.name}</span>
-                                                                <button class="delete-btn" onclick="removeDriver('${session.id}', '${driver.name}')" ${editingDisabled ? 'disabled' : ''}>Remove</button>
-                                                        </div>
-                                                `).join('')}
+                        ${session.drivers.map(driver => `
+                            <div class="driver-item" id="driver-${session.id}-${driver.carNumber}">
+                                <span>Car #${driver.carNumber}: ${driver.name}</span>
+                                <div>
+                                    <button class="delete-btn" onclick="startEditDriver('${session.id}', ${driver.carNumber})" ${editingDisabled ? 'disabled' : ''}>Edit</button>
+                                    <button class="delete-btn" onclick="removeDriver('${session.id}', '${driver.name}')" ${editingDisabled ? 'disabled' : ''}>Remove</button>
+                                </div>
+                            </div>
+                        `).join('')}
                                         </div>
                                         <div class="add-driver ${editingDisabled ? 'disabled' : ''}">
                                                 <input type="text" id="driverName-${session.id}" placeholder="Driver name" ${editingDisabled ? 'disabled' : ''}>
@@ -552,6 +558,92 @@
             nameInput.value = '';
             carInput.value = '';
             hideError();
+        }
+
+        function startEditDriver(sessionId, carNumber) {
+            const session = getCurrentSession(sessionId);
+            if (!session) return;
+            const driver = session.drivers.find(d => d.carNumber === carNumber);
+            if (!driver) return;
+
+            const container = document.getElementById(`drivers-${sessionId}`);
+            const driverEl = document.getElementById(`driver-${sessionId}-${carNumber}`);
+            if (!driverEl) return;
+
+            // Replace driver element with edit form
+            driverEl.innerHTML = `
+                <input type="text" id="editName-${sessionId}-${carNumber}" value="${escapeHtml(driver.name)}" style="margin-right:8px; padding:6px; border-radius:4px;"> 
+                <input type="number" id="editCar-${sessionId}-${carNumber}" value="${driver.carNumber}" min="1" max="8" style="width:80px; margin-right:8px; padding:6px; border-radius:4px;"> 
+                <button onclick="saveEditDriver('${sessionId}', ${carNumber})">Save</button>
+                <button onclick="cancelEditDriver('${sessionId}', ${carNumber})">Cancel</button>
+            `;
+        }
+
+        function cancelEditDriver(sessionId, carNumber) {
+            // Re-render sessions to restore original display (preserves inputs where possible)
+            updateSessionsList(currentSessionsData, null);
+        }
+
+        function saveEditDriver(sessionId, oldCarNumber) {
+            if (!authenticated) return;
+            const nameInput = document.getElementById(`editName-${sessionId}-${oldCarNumber}`);
+            const carInput = document.getElementById(`editCar-${sessionId}-${oldCarNumber}`);
+            if (!nameInput || !carInput) return;
+
+            const newName = nameInput.value.trim();
+            const newCarNumber = parseInt(carInput.value);
+
+            if (!newName) {
+                showError('Please enter a driver name');
+                return;
+            }
+            if (!newCarNumber || newCarNumber < 1 || newCarNumber > 8) {
+                showError('Please enter a valid car number (1-8)');
+                return;
+            }
+
+            const session = getCurrentSession(sessionId);
+            if (!session) return;
+
+            // Check for duplicate name (case-insensitive) in session excluding the edited driver
+            if (session.drivers.some(d => d.name.toLowerCase() === newName.toLowerCase() && d.carNumber !== oldCarNumber)) {
+                showError('A driver with this name already exists in this session');
+                return;
+            }
+
+            // Check for duplicate car number in session excluding the edited driver
+            if (session.drivers.some(d => d.carNumber === newCarNumber && d.carNumber !== oldCarNumber)) {
+                showError('Another driver is already using that car number in this session');
+                return;
+            }
+
+            // Build updated drivers array
+            const updatedDrivers = session.drivers.map(d => {
+                if (d.carNumber === oldCarNumber) {
+                    return { name: newName, carNumber: newCarNumber };
+                }
+                return d;
+            });
+
+            socket.emit('updateSession', {
+                sessionId: sessionId,
+                updates: { drivers: updatedDrivers }
+            });
+
+            hideError();
+        }
+
+        // Simple HTML escape to prevent injection when inserting into innerHTML
+        function escapeHtml(unsafe) {
+            return unsafe.replace(/[&<>"']/g, function (m) {
+                return ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                })[m];
+            });
         }
 
         function removeDriver(sessionId, driverName) {

@@ -163,7 +163,8 @@ io.on('connection', (socket) => {
     if (sessionIndex !== -1) {
       // Check if this session is currently active (race is running)
       const isCurrentSession = raceData.currentSession && raceData.currentSession.id === data.sessionId;
-      if (isCurrentSession && raceData.isRaceActive) {
+      // Allow edits while the race is in 'Safe' pre-start mode, but block edits once the race is actively running
+      if (isCurrentSession && raceData.isRaceActive && raceData.raceMode !== 'Safe') {
         socket.emit('error', { 
           message: 'Cannot edit drivers during an active race. Please wait for the race to finish.' 
         });

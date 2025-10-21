@@ -238,7 +238,19 @@ io.on('connection', (socket) => {
 
   // Race control operations
   socket.on('startRace', (data) => {
-    if (!socket.authenticated || (socket.interface !== 'race-control' && socket.interface !== 'front-desk')) return;
+    // Only allow authenticated Race Control sockets to start a race
+    if (!socket.authenticated || socket.interface !== 'race-control') {
+      // Inform the caller that they are not authorized
+      socket.emit('error', { message: 'Not authorized to start races. Start races from Race Control only.' });
+      console.warn(`Unauthorized startRace attempt from socket ${socket.id} (interface=${socket.interface})`);
+      return;
+    }
+
+    // Prevent starting if a race is already active
+    if (raceData.isRaceActive) {
+      socket.emit('error', { message: 'A race is already active. End the current race before starting another.' });
+      return;
+    }
 
     const session = raceData.sessions.find(s => s.id === data.sessionId);
     if (session) {

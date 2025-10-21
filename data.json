@@ -30,7 +30,60 @@
     {
       "id": "cb27afc9-17ec-4548-a653-1d85ef5d6cd2",
       "drivers": [],
-      "createdAt": "2025-10-20T14:41:18.294Z"
+      "createdAt": "2025-10-20T14:41:18.294Z",
+      "finishedAt": "2025-10-21T20:15:57.900Z"
+    },
+    {
+      "id": "6f521894-21df-4458-a932-4e110736f77c",
+      "drivers": [
+        {
+          "name": "Test Driver",
+          "carNumber": 1
+        }
+      ],
+      "createdAt": "2025-10-21T20:14:55.767Z",
+      "finishedAt": "2025-10-21T20:22:29.701Z"
+    },
+    {
+      "id": "a6e7b60c-cc64-4353-97f5-9cfc200af767",
+      "drivers": [
+        {
+          "name": "Test Driver",
+          "carNumber": 1
+        }
+      ],
+      "createdAt": "2025-10-21T20:21:29.339Z",
+      "finishedAt": "2025-10-21T20:24:12.560Z"
+    },
+    {
+      "id": "7bc1100b-de95-4170-8dae-b2066ca1c68d",
+      "drivers": [
+        {
+          "name": "Test Driver",
+          "carNumber": 1
+        }
+      ],
+      "createdAt": "2025-10-21T20:23:11.702Z"
+    },
+    {
+      "id": "b8a4f10a-903d-4990-9e37-d77bbb0fc8b5",
+      "drivers": [
+        {
+          "name": "Test Driver",
+          "carNumber": 1
+        }
+      ],
+      "createdAt": "2025-10-21T20:36:03.454Z"
+    },
+    {
+      "id": "e6792140-be40-4774-b8a2-f98b30eb0709",
+      "drivers": [
+        {
+          "name": "Test Driver",
+          "carNumber": 1
+        }
+      ],
+      "createdAt": "2025-10-21T20:37:04.167Z"
     }
   ],
   "currentSession": null,

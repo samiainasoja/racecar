@@ -507,6 +507,13 @@ input:focus {
                 authenticated = true;
                 document.getElementById('authForm').style.display = 'none';
                 document.getElementById('mainContent').classList.add('authenticated');
+                // Immediately refresh the interface so button states reflect authentication
+                try {
+                    if (typeof updateInterface === 'function') updateInterface(currentState || {});
+                    if (typeof updateButtonStates === 'function') updateButtonStates(currentState || {});
+                } catch (e) {
+                    // ignore UI refresh errors
+                }
             } else {
                 document.getElementById('authError').textContent = data.error || 'Authentication failed';
             }

@@ -377,13 +377,21 @@
   const container = document.getElementById('upcomingRacesList');
   container.innerHTML = '';
 
-  // Filter out sessions with no drivers AND the current session
-  const upcomingSessions = sessions.filter(session => 
-        session.drivers && 
-        session.drivers.length > 0 &&
-        session.id !== (currentSession?.id) && // Exclude current session
-        !session.finishedAt // Exclude finished/archived sessions
-  );
+  // Filter out sessions with no drivers AND the current session.
+  // Hide the current session entirely while any race is active (including 'Safe') so
+  // the front desk does not show sessions that are already in the pre-start/active flow.
+  const upcomingSessions = sessions.filter(session => {
+      const isCurrent = session.id === (currentSession?.id);
+      // Exclude finished/archived sessions
+      if (session.finishedAt) return false;
+      // Exclude sessions without drivers
+      if (!session.drivers || session.drivers.length === 0) return false;
+      // If a race is active (any interface started it), hide the current session from the lists
+      if (window.currentRaceData && window.currentRaceData.isRaceActive && isCurrent) return false;
+      // Otherwise exclude the current session from upcoming list as before
+      if (isCurrent) return false;
+      return true;
+  });
 
   if (upcomingSessions.length === 0) {
     container.innerHTML = '<div class="no-upcoming">No upcoming races scheduled</div>';
@@ -400,8 +408,9 @@
     ).join(', ');
     
     const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
-    const startButtonText = isCurrentSession ? 'Race Active' : 'Start Race';
-    const startButtonDisabled = isCurrentSession ? 'disabled' : '';
+    // Remove Start Race button from front-desk UI — races should only be started from Race Control
+    const startButtonText = isCurrentSession ? 'Race Active' : '';
+    const startButtonDisabled = 'disabled';
     const archivedNote = session.finishedAt ? ' (FINISHED)' : '';
     
     raceCard.innerHTML = `
@@ -410,10 +419,10 @@
         <div class="race-drivers">${driversList}</div>
     <div class="race-drivers">${session.drivers.length} driver(s) registered${archivedNote}</div>
       </div>
-      <div class="race-actions">
-        <button class="start-race-btn" onclick="startRace('${session.id}')" ${startButtonDisabled}>${startButtonText}</button>
-        <button class="delete-btn" onclick="deleteSession('${session.id}')" ${startButtonDisabled}>Delete</button>
-      </div>
+                <div class="race-actions">
+                <!-- Start button removed here on purpose; Race Control is the only interface allowed to start races -->
+                <button class="delete-btn" onclick="deleteSession('${session.id}')">Delete</button>
+            </div>
     `;
     
     container.appendChild(raceCard);
@@ -447,8 +456,12 @@
                         // Rebuild the list
                         container.innerHTML = '';
 
-            // Show all sessions (including the current one) so reception can still view the session while it's active
-            const displaySessions = sessions.slice();
+            // Build displaySessions. When a race is active, hide the current session from the front desk entirely
+            const displaySessions = sessions.slice().filter(s => {
+                const isCurrent = s.id === (currentSession?.id);
+                if (window.currentRaceData && window.currentRaceData.isRaceActive && isCurrent) return false;
+                return true;
+            });
 
                         if (displaySessions.length === 0) {
                                 container.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255, 255, 255, 0.6); font-style: italic;">No race sessions available</div>';

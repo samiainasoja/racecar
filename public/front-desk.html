@@ -379,9 +379,10 @@
 
   // Filter out sessions with no drivers AND the current session
   const upcomingSessions = sessions.filter(session => 
-    session.drivers && 
-    session.drivers.length > 0 &&
-    session.id !== (currentSession?.id)  // Exclude current session
+        session.drivers && 
+        session.drivers.length > 0 &&
+        session.id !== (currentSession?.id) && // Exclude current session
+        !session.finishedAt // Exclude finished/archived sessions
   );
 
   if (upcomingSessions.length === 0) {
@@ -401,12 +402,13 @@
     const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
     const startButtonText = isCurrentSession ? 'Race Active' : 'Start Race';
     const startButtonDisabled = isCurrentSession ? 'disabled' : '';
+    const archivedNote = session.finishedAt ? ' (FINISHED)' : '';
     
     raceCard.innerHTML = `
       <div class="race-info">
         <h4>Race Session ${session.id.substring(0, 8)}${statusText}</h4>
         <div class="race-drivers">${driversList}</div>
-        <div class="race-drivers">${session.drivers.length} driver(s) registered</div>
+    <div class="race-drivers">${session.drivers.length} driver(s) registered${archivedNote}</div>
       </div>
       <div class="race-actions">
         <button class="start-race-btn" onclick="startRace('${session.id}')" ${startButtonDisabled}>${startButtonText}</button>
@@ -455,23 +457,28 @@
 
                         displaySessions.forEach(session => {
                                 const sessionCard = document.createElement('div');
-                                const isCurrentSession = currentSession && session.id === currentSession.id;
+                            const isCurrentSession = currentSession && session.id === currentSession.id;
                                 sessionCard.className = `session-card ${isCurrentSession ? 'current-session' : ''}`;
 
                                 const statusText = isCurrentSession ? ' (CURRENTLY RACING)' : '';
 
                                 const forceEdit = (typeof window !== 'undefined') && (new URLSearchParams(window.location.search).get('forceEdit') === '1');
                                 // Editing should be disabled only when this is the current session AND the race is actively running (not pre-start Safe)
-                                const sessionIsActive = (typeof window !== 'undefined') && (window.currentRaceData && window.currentRaceData.currentSession && window.currentRaceData.isRaceActive);
-                                // We will receive race state via socket and set window.currentRaceData in the global scope
-                                const editingDisabled = isCurrentSession && sessionIsActive && (window.currentRaceData?.raceMode !== 'Safe') && !forceEdit;
+                            const sessionIsActive = (typeof window !== 'undefined') && (window.currentRaceData && window.currentRaceData.currentSession && window.currentRaceData.isRaceActive);
+                            // We will receive race state via socket and set window.currentRaceData in the global scope
+                            // Editing should also be disabled if the session has been finished/archived
+                            const editingDisabled = (isCurrentSession && sessionIsActive && (window.currentRaceData?.raceMode !== 'Safe') && !forceEdit) || !!session.finishedAt;
                                 // Debug: log whether inputs are disabled for this session
                                 console.debug('updateSessionsList - session', session.id, 'isCurrentSession', isCurrentSession, 'editingDisabled', editingDisabled);
 
-                                sessionCard.innerHTML = `
+                                    const archivedLabel = session.finishedAt ? '<span style="color:#e74c3c; font-weight:600; margin-left:8px;">(FINISHED)</span>' : '';
+                                    sessionCard.innerHTML = `
                                         <div class="session-header">
                                                 <h3>Session ${session.id.substring(0, 8)}${statusText}</h3>
-                                                <button class="delete-btn" onclick="deleteSession('${session.id}')" ${editingDisabled ? 'disabled' : ''}>Delete</button>
+                                            <div>
+                                              ${archivedLabel}
+                                              <button class="delete-btn" onclick="deleteSession('${session.id}')" ${editingDisabled ? 'disabled' : ''}>Delete</button>
+                                            </div>
                                         </div>
                                         <div class="drivers-list" id="drivers-${session.id}">
                         ${session.drivers.map(driver => `

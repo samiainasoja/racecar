@@ -161,6 +161,13 @@ io.on('connection', (socket) => {
 
     const sessionIndex = raceData.sessions.findIndex(s => s.id === data.sessionId);
     if (sessionIndex !== -1) {
+      // Prevent editing of sessions that have already finished
+      if (raceData.sessions[sessionIndex].finishedAt) {
+        socket.emit('error', {
+          message: 'Cannot edit a session that has already finished.'
+        });
+        return;
+      }
       // Check if this session is currently active (race is running)
       const isCurrentSession = raceData.currentSession && raceData.currentSession.id === data.sessionId;
       // Allow edits while the race is in 'Safe' pre-start mode, but block edits once the race is actively running
@@ -235,6 +242,11 @@ io.on('connection', (socket) => {
 
     const session = raceData.sessions.find(s => s.id === data.sessionId);
     if (session) {
+      // Prevent starting a session that is already finished
+      if (session.finishedAt) {
+        socket.emit('error', { message: 'Cannot start a session that has already finished.' });
+        return;
+      }
       raceData.currentSession = session;
       raceData.raceMode = 'Safe';
       raceData.raceStartTime = Date.now();
@@ -269,7 +281,16 @@ io.on('connection', (socket) => {
   socket.on('endRace', () => {
     if (!socket.authenticated || socket.interface !== 'race-control') return;
 
+    // End the current race and archive the session
     raceData.raceMode = 'Finish';
+    raceData.isRaceActive = false;
+    if (raceData.currentSession && raceData.currentSession.id) {
+      const idx = raceData.sessions.findIndex(s => s.id === raceData.currentSession.id);
+      if (idx !== -1) {
+        raceData.sessions[idx] = { ...raceData.sessions[idx], finishedAt: new Date().toISOString() };
+      }
+      raceData.currentSession = null;
+    }
     saveData();
     io.emit('stateUpdate', raceData);
   });
@@ -335,7 +356,19 @@ io.on('connection', (socket) => {
 // Race timer
 setInterval(() => {
   if (raceData.isRaceActive && raceData.raceEndTime && Date.now() >= raceData.raceEndTime) {
+    // Mark race as finished, archive the current session with a finished timestamp,
+    // clear active race state so front-desk no longer treats it as current.
     raceData.raceMode = 'Finish';
+    raceData.isRaceActive = false;
+    // Mark the session in sessions[] as finishedAt so it can be filtered from upcoming lists
+    if (raceData.currentSession && raceData.currentSession.id) {
+      const idx = raceData.sessions.findIndex(s => s.id === raceData.currentSession.id);
+      if (idx !== -1) {
+        raceData.sessions[idx] = { ...raceData.sessions[idx], finishedAt: new Date().toISOString() };
+      }
+      // clear the current session pointer
+      raceData.currentSession = null;
+    }
     saveData();
     io.emit('stateUpdate', raceData);
   }

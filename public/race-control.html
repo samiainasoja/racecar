@@ -565,8 +565,8 @@ input:focus {
                 if (!data.sessions || data.sessions.length === 0) {
                     noUpcomingMessage.style.display = 'block';
                 } else {
-                    // There may be sessions but they could all be empty or be the current session
-                    const hasUpcoming = (data.sessions || []).some(s => s && s.drivers && s.drivers.length > 0);
+                        // There may be sessions but they could all be empty, finished, or be the current session
+                        const hasUpcoming = (data.sessions || []).some(s => s && s.drivers && s.drivers.length > 0 && !s.finishedAt && s.id !== (data.currentSession?.id));
                     noUpcomingMessage.style.display = hasUpcoming ? 'none' : 'block';
                 }
             }
@@ -582,12 +582,13 @@ input:focus {
     return;
   }
 
-  // Filter to show only sessions with drivers that are NOT the current session
-  const availableSessions = sessions.filter(session => 
-    session.id !== (currentSession?.id) && 
-    session.drivers && 
-    session.drivers.length > 0
-  );
+    // Filter to show only sessions with drivers that are NOT the current session and are NOT finished
+    const availableSessions = sessions.filter(session => 
+        session.id !== (currentSession?.id) && 
+        session.drivers && 
+        session.drivers.length > 0 &&
+        !session.finishedAt
+    );
 
   // Show message if no available sessions
   if (availableSessions.length === 0) {

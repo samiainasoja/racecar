@@ -178,21 +178,21 @@ io.on('connection', (socket) => {
         return;
       }
 
-      // Check for duplicate driver names across all sessions
+      // Check for duplicate driver names only in active/upcoming sessions
       if (data.updates.drivers) {
-        const allDrivers = [];
+        const activeDrivers = [];
         raceData.sessions.forEach((session, index) => {
-          if (index !== sessionIndex) {
-            allDrivers.push(...session.drivers.map(d => d.name.toLowerCase()));
+          if (index !== sessionIndex && !session.finishedAt) {
+            activeDrivers.push(...session.drivers.map(d => d.name.toLowerCase()));
           }
         });
         
         const newDrivers = data.updates.drivers.map(d => d.name.toLowerCase());
-        const duplicates = newDrivers.filter(name => allDrivers.includes(name));
+        const duplicates = newDrivers.filter(name => activeDrivers.includes(name));
         
         if (duplicates.length > 0) {
           socket.emit('error', { 
-            message: `Driver name(s) already exist: ${duplicates.join(', ')}. Please use different names.` 
+            message: `Driver name(s) already exist in active/upcoming races: ${duplicates.join(', ')}. Please use different names.` 
           });
           return;
         }
@@ -372,14 +372,20 @@ setInterval(() => {
     // clear active race state so front-desk no longer treats it as current.
     raceData.raceMode = 'Finish';
     raceData.isRaceActive = false;
+    raceData.raceStartTime = null;
+    raceData.raceEndTime = null;
+    
     // Mark the session in sessions[] as finishedAt so it can be filtered from upcoming lists
     if (raceData.currentSession && raceData.currentSession.id) {
       const idx = raceData.sessions.findIndex(s => s.id === raceData.currentSession.id);
       if (idx !== -1) {
         raceData.sessions[idx] = { ...raceData.sessions[idx], finishedAt: new Date().toISOString() };
       }
-      // clear the current session pointer
+      // clear the current session pointer and all race state
       raceData.currentSession = null;
+      raceData.lapTimes = {};
+      raceData.currentLaps = {};
+      raceData.previousLapTimes = {};
     }
     saveData();
     io.emit('stateUpdate', raceData);

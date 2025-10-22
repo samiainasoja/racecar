@@ -1,33 +1,6 @@
 {
   "sessions": [
     {
-      "id": "11dcdf01-4506-4a21-bddb-13dda0e458dc",
-      "drivers": [
-        {
-          "name": "uno",
-          "carNumber": 1
-        },
-        {
-          "name": "dos",
-          "carNumber": 2
-        },
-        {
-          "name": "tres",
-          "carNumber": 3
-        },
-        {
-          "name": "cuatro",
-          "carNumber": 4
-        }
-      ],
-      "createdAt": "2025-10-14T22:06:08.653Z"
-    },
-    {
-      "id": "05e19451-d6a3-4f27-a54a-28884b17fed1",
-      "drivers": [],
-      "createdAt": "2025-10-20T14:41:17.079Z"
-    },
-    {
       "id": "cb27afc9-17ec-4548-a653-1d85ef5d6cd2",
       "drivers": [],
       "createdAt": "2025-10-20T14:41:18.294Z",
@@ -56,42 +29,62 @@
       "finishedAt": "2025-10-21T20:24:12.560Z"
     },
     {
-      "id": "7bc1100b-de95-4170-8dae-b2066ca1c68d",
+      "id": "4cd46075-42af-4895-a536-84d981ff8847",
       "drivers": [
         {
-          "name": "Test Driver",
+          "name": "testo",
           "carNumber": 1
+        },
+        {
+          "name": "123",
+          "carNumber": 2
         }
       ],
-      "createdAt": "2025-10-21T20:23:11.702Z"
+      "createdAt": "2025-10-22T14:34:41.888Z"
     },
     {
-      "id": "b8a4f10a-903d-4990-9e37-d77bbb0fc8b5",
+      "id": "811b5a9c-ad3c-4e7b-b15e-134cc0c0c6e6",
       "drivers": [
         {
-          "name": "Test Driver",
+          "name": "321",
           "carNumber": 1
-        }
-      ],
-      "createdAt": "2025-10-21T20:36:03.454Z"
-    },
-    {
-      "id": "e6792140-be40-4774-b8a2-f98b30eb0709",
-      "drivers": [
+        },
         {
-          "name": "Test Driver",
-          "carNumber": 1
+          "name": "444",
+          "carNumber": 2
         }
       ],
-      "createdAt": "2025-10-21T20:37:04.167Z"
+      "createdAt": "2025-10-22T14:35:46.546Z"
     }
   ],
-  "currentSession": null,
-  "raceMode": "Danger",
-  "raceStartTime": null,
-  "raceEndTime": null,
-  "lapTimes": {},
-  "currentLaps": {},
-  "previousLapTimes": {},
-  "isRaceActive": false
+  "currentSession": {
+    "id": "4cd46075-42af-4895-a536-84d981ff8847",
+    "drivers": [
+      {
+        "name": "testo",
+        "carNumber": 1
+      },
+      {
+        "name": "123",
+        "carNumber": 2
+      }
+    ],
+    "createdAt": "2025-10-22T14:34:41.888Z"
+  },
+  "raceMode": "Safe",
+  "raceStartTime": 1761145121295,
+  "raceEndTime": 1761145181295,
+  "lapTimes": {
+    "1": null,
+    "2": null
+  },
+  "currentLaps": {
+    "1": 0,
+    "2": 0
+  },
+  "previousLapTimes": {
+    "1": null,
+    "2": null
+  },
+  "isRaceActive": true
 }
